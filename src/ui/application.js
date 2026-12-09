@@ -2,22 +2,33 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import bundledModelUrl from "../../models/bmw-e87.glb?url";
 import { createModelLoader } from "../core3d/model-loader.js";
+import { searchObdCatalog } from "../search/obd-search.js";
+import { normalizeObdText } from "../search/normalize.js";
+import { buildRetailerSearchLinks } from "../commerce/retailer-search.js";
 
 export function startApplication(catalog) {
+  "use strict";
   var PARTS = catalog.parts;
   var UPGRADES = catalog.upgrades;
-"use strict";
 var errBox=document.getElementById('errBox');
 window.addEventListener('error',function(e){errBox.style.display='block';errBox.textContent='Error: '+(e.message||'fallo de render');});
-
-var PARTS = catalog.parts;
-var UPGRADES = catalog.upgrades;
 
 function partById(id){for(var i=0;i<PARTS.length;i++)if(PARTS[i].id===id)return PARTS[i];return null;}
 function upById(id){for(var i=0;i<UPGRADES.length;i++)if(UPGRADES[i].id===id)return UPGRADES[i];return null;}
 function mid(r){return Math.round((r[0]+r[1])/2);}
 function eur(n){return n.toLocaleString('es-ES')+" €";}
-function itvBadge(v,txt){return '<span class="itv '+v+'"><span class="dot"></span>ITV · '+v+(txt?' — '+txt:'')+'</span>';}
+function itvBadge(v,txt){var status=v==="REVISAR"?"REVISAR":v;return '<span class="itv '+status+'"><span class="dot"></span>ITV · '+status+(txt?' — '+txt:'')+'</span>';}
+function sourcesFor(record,claim){return (record.sources||[]).filter(function(source){return source.supports.indexOf(claim)>=0;});}
+function sourceMarkup(record,claim){
+  var sources=sourcesFor(record,claim);
+  if(!sources.length)return '<span class="small">Sin fuente registrada.</span>';
+  return '<ul class="source-list">'+sources.map(function(source){return '<li><a href="'+source.url+'" target="_blank" rel="noopener noreferrer">'+source.label+'</a> · consulta '+source.checkedAt+'</li>';}).join('')+'</ul>';
+}
+function retailerMarkup(part){
+  var links=buildRetailerSearchLinks(part.oem,part.nombre);
+  if(!links.length)return '<p class="small">La ficha no contiene una referencia que pueda buscarse en tiendas.</p>';
+  return '<div class="retailer-links">'+links.map(function(link){return '<a class="btn-ghost" href="'+link.url+'" target="_blank" rel="noopener noreferrer">Buscar '+link.reference+' en '+link.retailer+'</a>';}).join('')+'</div>';
+}
 
 /* ============ CATÁLOGO ============ */
 var selectedId="vanos", sysFilter="Todos", build=[];var systems=["Todos"]; PARTS.forEach(function(p){if(systems.indexOf(p.sistema)<0)systems.push(p.sistema);});
@@ -28,18 +39,18 @@ systems.forEach(function(s){
   sysChips.appendChild(b);
 });
 function renderList(){
-  var q=norm(document.getElementById('q').value.trim());
+  var q=normalizeObdText(document.getElementById('q').value.trim());
   var toks=q.split(/\s+/).filter(function(t){return t.length>=2;});
   var box=document.getElementById('partList');box.innerHTML="";
   var shown=0;
   PARTS.filter(function(p){
     if(sysFilter!=="Todos"&&p.sistema!==sysFilter)return false;
     if(!toks.length)return true;
-    var hay=norm(p.nombre+" "+p.oem+" "+p.sistema+" "+p.ubicacion+" "+p.obd.join(" ")+" "+p.sintomas.join(" "));
+    var hay=normalizeObdText(p.nombre+" "+p.oem+" "+p.sistema+" "+p.ubicacion+" "+p.obd.join(" ")+" "+p.sintomas.join(" "));
     return toks.every(function(t){return hay.indexOf(t)>=0;});
   }).forEach(function(p){shown++;
     var b=document.createElement('button');b.className="partbtn";b.setAttribute('aria-current',p.id===selectedId?"true":"false");
-    b.innerHTML='<span class="nm">'+p.n+'. '+p.nombre+'</span><span class="ref mono">'+p.oem+'</span> · <span class="ref">'+p.sistema+' · Dificultad '+p.dificultad+'/5</span>';
+    b.innerHTML='<span class="nm">'+p.n+'. '+p.nombre+'</span><span class="ref mono">'+p.oem+'</span> · <span class="ref">'+p.sistema+' · ficha pendiente de auditoría</span>';
     b.addEventListener('click',function(){selectPart(p.id,true);});
     box.appendChild(b);
   });
@@ -55,26 +66,26 @@ function renderDetail(){
   var ups=UPGRADES.filter(function(u){return u.pieza===p.id;});
   var h='<h3 style="font-size:22px">'+p.n+'. '+p.nombre+'</h3>';
   h+='<p style="margin:5px 0"><span class="mono" style="font-weight:600;font-size:16px">'+p.oem+'</span></p>';
-  h+=itvBadge("VERDE","pieza de serie: pasa directo");
-  h+='<p style="margin:9px 0">'+p.desc+'</p>';
-  h+='<dl class="kv"><dt>Sistema</dt><dd>'+p.sistema+'</dd><dt>Ubicación</dt><dd>'+p.ubicacion+'</dd><dt>Fabricantes</dt><dd>'+p.fab+'</dd><dt>Par de apriete</dt><dd>'+p.par+'</dd><dt>Tiempo estimado</dt><dd>'+p.tiempo+'</dd><dt>Dificultad DIY</dt><dd>'+diffDots(p.dificultad)+' '+p.dificultad+'/5</dd>';
-  h+='<dt>Precio recambio</dt><dd>'+eur(p.precio[0])+' – '+eur(p.precio[1])+' (orientativo)</dd><dt>Mano de obra</dt><dd>≈ '+eur(p.manoObra)+' en taller</dd>';
-  if(p.obd.length)h+='<dt>Códigos OBD</dt><dd class="mono">'+p.obd.join(' · ')+'</dd>';
-  h+='<dt>Síntomas típicos</dt><dd>'+p.sintomas.join(', ')+'</dd></dl>';
-  h+='<h3>Desmontar antes</h3><ol style="margin:5px 0;padding-left:19px">'+p.desmontar.map(function(x){return '<li>'+x+'</li>';}).join('')+'</ol>';
-  h+='<h3>Ya que abres, cambia</h3><ul style="margin:5px 0;padding-left:19px">'+p.yaque.map(function(x){return '<li>'+x+'</li>';}).join('')+'</ul>';
-  h+='<div class="totals"><div class="total"><span class="small">Hacerlo tú (DIY)</span><b>'+eur(mid(p.precio))+'</b><span class="small">solo recambio</span></div><div class="total"><span class="small">En taller</span><b>'+eur(mid(p.precio)+p.manoObra)+'</b><span class="small">recambio + mano de obra</span></div></div>';
+  h+=itvBadge("REVISAR","no hay dictamen de homologación registrado para esta combinación");
+  h+='<div class="data-warning"><strong>Compatibilidad pendiente de confirmar.</strong> Una referencia o una búsqueda por matrícula no confirma por sí sola el ajuste a este coche. Comprueba los últimos 7 caracteres del VIN en un catálogo BMW y compara la referencia de la pieza antigua.</div>';
+  h+='<dl class="kv"><dt>Sistema</dt><dd>'+p.sistema+'</dd><dt>Ubicación</dt><dd>'+p.ubicacion+' <span class="small">(aproximada; sin plano de reparación verificado)</span></dd><dt>Referencia</dt><dd>'+sourceMarkup(p,"reference")+'</dd><dt>Aplicación</dt><dd>'+sourceMarkup(p,"vehicle-fitment")+'<span class="small">La aplicación del catálogo aún debe confirmarse con el VIN del vehículo.</span></dd></dl>';
+  if(p.obd.length)h+='<p class="small"><strong>Códigos OBD de la semilla:</strong> <span class="mono">'+p.obd.join(' · ')+'</span></p>';
+  h+='<p class="small">Síntomas de la semilla: '+p.sintomas.join(', ')+' · sirven para orientar una búsqueda, no para confirmar un diagnóstico.</p>';
+  h+='<h3>Comprar por referencia</h3><p class="small">Abre búsquedas actuales en tiendas; no hay precio en directo ni confirmación de compatibilidad. Verifica el OEM exacto y el VIN antes de comprar.</p>'+retailerMarkup(p);
+  h+='<p class="small">La ficha conserva precios y datos de montaje heredados, pero no tienen fuente y fecha registradas. Se ocultan hasta auditarlos.</p>';
+  h+='<h3>Guía de reparación</h3><p class="data-warning">Todavía no hay instrucciones de desmontaje, pares de apriete, tiempos ni lista de herramientas vinculados a un manual de taller verificable para este perfil. No uses los valores heredados como instrucciones de reparación.</p>';
+  h+='<p class="small">Verificación externa: <a href="https://www.realoem.com/bmw/en/select" target="_blank" rel="noopener noreferrer">catálogo BMW por número de bastidor (últimos 7 caracteres)</a> · <a href="https://www.b-parts.com/es/faqs/el-recambio" target="_blank" rel="noopener noreferrer">por qué una búsqueda por matrícula no garantiza la compatibilidad</a>.</p>';
   h+='<div class="detail-actions"><button class="btn" id="addPartBtn">Añadir recambio a mi build</button></div>';
   if(ups.length){
-    h+='<h3 style="margin-top:14px">Mejora para esta pieza</h3>';
+    h+='<h3 style="margin-top:14px">Modificaciones propuestas para esta pieza</h3>';
     ups.forEach(function(u){
-      h+='<div class="upcard" style="margin-top:7px"><strong>'+u.nombre+'</strong> · '+eur(u.precio)+'<div class="bars"><div class="row"><span>Rend. real</span><span class="meter"><i style="width:'+u.real+'%"></i></span><span>'+u.real+'%</span></div><div class="row"><span>Percibido</span><span class="meter"><i style="width:'+u.percibido+'%;background:var(--amber)"></i></span><span>'+u.percibido+'%</span></div></div><p class="small" style="color:var(--ink)">'+u.nota+'</p>'+itvBadge(u.itv,u.itvTxt)+'<div class="detail-actions"><button class="btn-ghost" data-addup="'+u.id+'">Simular en mi build</button></div></div>';
+      h+='<div class="upcard" style="margin-top:7px"><strong>'+u.nombre+'</strong><p class="small">Propuesta heredada de la semilla. Precio, rendimiento, compatibilidad y estado ITV pendientes de fuente.</p>'+itvBadge("REVISAR","consulta la documentación del kit y una estación ITV antes de montarlo")+'<div class="detail-actions"><button class="btn-ghost" data-addup="'+u.id+'">Añadir a mi build (pendiente de validar)</button></div></div>';
     });
   }
   document.getElementById('detail').innerHTML=h;
   var ab=document.getElementById('addPartBtn');
-  if(ab)ab.addEventListener('click',function(){flashBtn(ab,addToBuild({kind:"pieza",id:p.id,nombre:p.nombre+" (serie)",precio:mid(p.precio),manoObra:p.manoObra,itv:"VERDE"}));});
-  document.querySelectorAll('[data-addup]').forEach(function(b){b.addEventListener('click',function(){var u=upById(b.getAttribute('data-addup'));flashBtn(b,addToBuild({kind:"upgrade",id:u.id,nombre:u.nombre,precio:u.precio,manoObra:0,itv:u.itv,homo:u.homo||null}));});});
+  if(ab)ab.addEventListener('click',function(){flashBtn(ab,addToBuild({kind:"pieza",id:p.id,nombre:p.nombre+" (serie)",precio:null,manoObra:null,itv:"REVISAR"}));});
+  document.querySelectorAll('[data-addup]').forEach(function(b){b.addEventListener('click',function(){var u=upById(b.getAttribute('data-addup'));flashBtn(b,addToBuild({kind:"upgrade",id:u.id,nombre:u.nombre,precio:null,manoObra:null,itv:"REVISAR",homo:null}));});});
 }
 
 /* ============ BUILD ============ */
@@ -88,47 +99,38 @@ function flashBtn(btn,added){
 }
 function compatAlerts(){
   var ids=build.map(function(b){return b.id;});var out=[];
-  if(ids.indexOf("up-panel")>=0&&ids.indexOf("up-conico")>=0)out.push({t:"bad",m:"Incompatibles: filtro panel y filtro cónico son dos admisiones distintas para el mismo hueco. Elige una."});
-  if(ids.indexOf("up-roscada")>=0&&ids.indexOf("amortiguador")>=0)out.push({t:"warnb",m:"La roscada sustituye al amortiguador de serie: no sumes los dos, la build cuenta ambas y en el coche solo cabe una."});
-  if(ids.indexOf("up-escape")>=0&&ids.indexOf("up-stage1")>=0)out.push({t:"bad",m:"Stage 1 + escape sin catalizador: gases fuera de norma. En ITV es rechazo seguro, no solo homologación."});
-  if(ids.indexOf("up-frenos")>=0&&ids.indexOf("disco")>=0)out.push({t:"warnb",m:"Discos perforados y disco de serie ocupan el mismo buje: quédate con una de las dos opciones."});
-  if(ids.indexOf("up-conico")>=0&&ids.indexOf("caja")>=0)out.push({t:"warnb",m:"El cónico elimina la caja del filtro original: si montas el cónico, la caja completa sobra en la build."});
+  if(ids.indexOf("up-panel")>=0&&ids.indexOf("up-conico")>=0)out.push({t:"warnb",m:"La semilla trata el filtro panel y el cónico como alternativas de admisión. Confirma la referencia y el montaje del kit antes de elegir; esta regla aún no tiene fuente vinculada."});
+  if(ids.indexOf("up-roscada")>=0&&ids.indexOf("amortiguador")>=0)out.push({t:"warnb",m:"Posible doble conteo: la suspensión roscada podría sustituir el amortiguador de serie. Confirma el alcance del kit y quita de la build la pieza sustituida."});
+  if(ids.indexOf("up-escape")>=0&&ids.indexOf("up-stage1")>=0)out.push({t:"warnb",m:"La combinación de escape y reprogramación necesita revisión de emisiones, compatibilidad y homologación. La semilla no aporta mediciones ni dictamen aplicable."});
+  if(ids.indexOf("up-frenos")>=0&&ids.indexOf("disco")>=0)out.push({t:"warnb",m:"Posible doble conteo: el upgrade de frenos y el disco de serie podrían ocupar el mismo conjunto. Confirma qué piezas incluye el kit antes de cerrar la build."});
+  if(ids.indexOf("up-conico")>=0&&ids.indexOf("caja")>=0)out.push({t:"warnb",m:"La semilla plantea el filtro cónico y la caja original como alternativas. Confirma el kit; si reemplaza la caja, quita la caja original de la build."});
   return out;
 }
-function worstItv(){var w="VERDE";build.forEach(function(b){if(b.itv==="ROJO")w="ROJO";else if(b.itv==="AMARILLO"&&w==="VERDE")w="AMARILLO";});return w;}
+function worstItv(){return "REVISAR";}
 function renderBuild(){
   var box=document.getElementById('buildBody');
   if(!build.length){box.innerHTML='<p class="small">Build vacía. Añade recambios desde la ficha o upgrades desde el simulador, o carga un preset.</p>';}
   else{
-    var h='<table class="build"><tr><th>Elemento</th><th>ITV</th><th class="n">Precio</th><th></th></tr>';
-    build.forEach(function(b,i){h+='<tr><td>'+b.nombre+'</td><td>'+b.itv+'</td><td class="n">'+eur(b.precio)+'</td><td class="n"><button class="btn-ghost" data-rm="'+i+'" aria-label="Quitar">✕</button></td></tr>';});
+    var h='<table class="build"><tr><th>Elemento</th><th>Revisión</th><th class="n">Precio</th><th></th></tr>';
+    build.forEach(function(b,i){h+='<tr><td>'+b.nombre+'</td><td>pendiente</td><td class="n">sin fuente</td><td class="n"><button class="btn-ghost" data-rm="'+i+'" aria-label="Quitar">✕</button></td></tr>';});
     h+='</table>';box.innerHTML=h;
     box.querySelectorAll('[data-rm]').forEach(function(btn){btn.addEventListener('click',function(){build.splice(parseInt(btn.getAttribute('data-rm'),10),1);renderBuild();});});
   }
-  var diy=0,tal=0,hMin=0,hMax=0,hAny=false;build.forEach(function(b){diy+=b.precio;tal+=b.precio+b.manoObra;if(b.homo){hAny=true;hMin+=b.homo[0];hMax+=b.homo[1];}});
-  document.getElementById('totDiy').textContent=eur(diy);
-  document.getElementById('totTaller').textContent=eur(tal);
-  var w=worstItv();
-  document.getElementById('buildItv').innerHTML=build.length?itvBadge(w,w==="VERDE"?"todo pasa directo":w==="AMARILLO"?"hay piezas que requieren homologación":"hay al menos una pieza no apta"):'<span class="small">Sin elementos todavía.</span>';
+  document.getElementById('totDiy').textContent="Pendiente de precios verificados";
+  document.getElementById('totTaller').textContent="Pendiente de tarifas verificadas";
+  document.getElementById('buildItv').innerHTML=build.length?itvBadge("REVISAR","la web no determina si esta configuración es legal"):'<span class="small">Sin elementos todavía.</span>';
   var hl=document.getElementById('homoLine');
-  if(!build.length)hl.textContent="";
-  else if(hAny)hl.textContent="Homologación estimada de las piezas AMARILLO con coste conocido: "+eur(hMin)+" – "+eur(hMax)+", no incluida en los totales de arriba.";
-  else if(w==="AMARILLO")hl.textContent="Hay piezas AMARILLO en la build: su homologación no tiene coste estimado en la ficha, así que no entra en ningún total.";
-  else hl.textContent="";
+  hl.textContent=build.length?"Confirma cada modificación con el Manual de Reformas vigente y una estación ITV. No hay costes de homologación verificados para estos elementos.":"";
   var alerts=compatAlerts();
-  if(build.length&&w==="ROJO")alerts.push({t:"bad",m:"Semáforo del conjunto en ROJO: con al menos una pieza no apta, el coche no pasa la ITV con la build tal cual está."});
   var cb=document.getElementById('compatBox');
-  cb.innerHTML=alerts.length?alerts.map(function(a){return '<div class="alert '+a.t+'">'+a.m+'</div>';}).join(''):(build.length?'<div class="alert okb">Sin incompatibilidades detectadas en esta combinación.</div>':'');
+  cb.innerHTML=alerts.length?alerts.map(function(a){return '<div class="alert '+a.t+'">'+a.m+'</div>';}).join(''):(build.length?'<div class="alert warnb">No hay una regla de conflicto registrada para esta combinación; eso no confirma compatibilidad por VIN ni montaje.</div>':'');
 }
 document.getElementById('clearBuild').addEventListener('click',function(){build=[];renderBuild();});
 document.getElementById('dlBuild').addEventListener('click',function(){
   if(!build.length){flashBtn(this,false);return;}
-  var diy=0,tal=0,hMin=0,hMax=0,hAny=false;
   var lines=["WebCocheOEM — Mi build","BMW Serie 1 (E87) 118i · N46B20B · Pre-LCI (UF31/UF32)","Fecha: "+new Date().toLocaleDateString('es-ES'),""];
-  build.forEach(function(b){lines.push("- "+b.nombre+" · ITV "+b.itv+" · "+eur(b.precio)+(b.manoObra?" (+ "+eur(b.manoObra)+" mano de obra)":""));diy+=b.precio;tal+=b.precio+b.manoObra;if(b.homo){hAny=true;hMin+=b.homo[0];hMax+=b.homo[1];}});
-  lines.push("","Total DIY (solo recambios): "+eur(diy),"Total taller (recambio + mano de obra): "+eur(tal));
-  if(hAny)lines.push("Homologación estimada (no incluida): "+eur(hMin)+" – "+eur(hMax));
-  lines.push("Estado ITV del conjunto: "+worstItv(),"","Precios orientativos de recambio, no de un distribuidor en directo. La build vive solo en esta sesión.");
+  build.forEach(function(b){lines.push("- "+b.nombre+" · revisión ITV pendiente · precio sin fuente verificada");});
+  lines.push("","Precio total: pendiente de precios verificables.","Legalidad y compatibilidad: pendientes de comprobar para el VIN/configuración exactos.","La build vive solo en esta sesión.");
   var blob=new Blob([lines.join("\n")],{type:"text/plain;charset=utf-8"});
   var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download="build-webcocheoem-e87.txt";document.body.appendChild(a);a.click();a.remove();
   setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
@@ -136,9 +138,9 @@ document.getElementById('dlBuild').addEventListener('click',function(){
 });
 document.querySelectorAll('[data-preset]').forEach(function(b){b.addEventListener('click',function(){
   var k=b.getAttribute('data-preset');build=[];
-  if(k==="calle"){["up-panel","up-frenos"].forEach(function(id){var u=upById(id);build.push({kind:"upgrade",id:u.id,nombre:u.nombre,precio:u.precio,manoObra:0,itv:u.itv,homo:u.homo||null});});}
-  if(k==="mant"){["filtro","tapa","termostato"].forEach(function(id){var p=partById(id);build.push({kind:"pieza",id:p.id,nombre:p.nombre+" (serie)",precio:mid(p.precio),manoObra:p.manoObra,itv:"VERDE"});});}
-  if(k==="homo"){["up-roscada","up-stage1"].forEach(function(id){var u=upById(id);build.push({kind:"upgrade",id:u.id,nombre:u.nombre,precio:u.precio,manoObra:0,itv:u.itv,homo:u.homo||null});});}
+  if(k==="calle"){["up-panel","up-frenos"].forEach(function(id){var u=upById(id);build.push({kind:"upgrade",id:u.id,nombre:u.nombre,precio:null,manoObra:null,itv:"REVISAR",homo:null});});}
+  if(k==="mant"){["filtro","tapa","termostato"].forEach(function(id){var p=partById(id);build.push({kind:"pieza",id:p.id,nombre:p.nombre+" (serie)",precio:null,manoObra:null,itv:"REVISAR"});});}
+  if(k==="homo"){["up-roscada","up-stage1"].forEach(function(id){var u=upById(id);build.push({kind:"upgrade",id:u.id,nombre:u.nombre,precio:null,manoObra:null,itv:"REVISAR",homo:null});});}
   renderBuild();
 });});
 
@@ -146,27 +148,19 @@ document.querySelectorAll('[data-preset]').forEach(function(b){b.addEventListene
 var ug=document.getElementById('upGrid');
 UPGRADES.forEach(function(u){
   var d=document.createElement('div');d.className="upcard";
-  d.innerHTML='<h3>'+u.nombre+'</h3><span class="small">'+eur(u.precio)+' · sobre: '+(u.pieza?partById(u.pieza).nombre:(u.piezaTxt||'sin ficha en la semilla'))+'</span><div class="bars"><div class="row"><span>Real</span><span class="meter"><i style="width:'+u.real+'%"></i></span><span>'+u.real+'%</span></div><div class="row"><span>Percibido</span><span class="meter"><i style="width:'+u.percibido+'%;background:var(--amber)"></i></span><span>'+u.percibido+'%</span></div></div><p class="small" style="color:var(--ink)">'+u.nota+'</p>'+itvBadge(u.itv,u.itvTxt)+'<div class="detail-actions"><button class="btn-ghost">Añadir a la build</button></div>';
-  d.querySelector('button').addEventListener('click',function(){var btn=this;flashBtn(btn,addToBuild({kind:"upgrade",id:u.id,nombre:u.nombre,precio:u.precio,manoObra:0,itv:u.itv,homo:u.homo||null}));});
+  d.innerHTML='<h3>'+u.nombre+'</h3><span class="small">Sobre: '+(u.pieza?partById(u.pieza).nombre:(u.piezaTxt||'sin ficha en la semilla'))+'</span><p class="small">Precio, rendimiento y nota técnica de la semilla pendientes de fuente y fecha; no se muestran como datos verificados.</p>'+itvBadge("REVISAR","revisa ficha del componente y homologación aplicable")+'<div class="detail-actions"><button class="btn-ghost">Añadir a la build (pendiente de validar)</button></div>';
+  d.querySelector('button').addEventListener('click',function(){var btn=this;flashBtn(btn,addToBuild({kind:"upgrade",id:u.id,nombre:u.nombre,precio:null,manoObra:null,itv:"REVISAR",homo:null}));});
   ug.appendChild(d);
 });
 
 /* ============ OBD / SÍNTOMAS ============ */
-function norm(s){return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');}
 function searchObd(){
-  var raw=document.getElementById('obdQ').value.trim();var box=document.getElementById('obdResult');
-  if(!raw){box.innerHTML="";return;}
-  var q=norm(raw);
-  var toks=q.split(/\s+/).filter(function(t){return t.length>=3;});
-  var hits=PARTS.filter(function(p){
-    var codeHit=p.obd.some(function(c){var nc=norm(c);return nc===q||nc.indexOf(q)>=0||(q.length>=4&&q.indexOf(nc)>=0);});
-    if(codeHit)return true;
-    var hay=norm(p.nombre+" "+p.sistema+" "+p.sintomas.join(" "));
-    if(q.length>=3&&hay.indexOf(q)>=0)return true;
-    return toks.length>0&&toks.every(function(t){return hay.indexOf(t)>=0;});
-  });
+  var raw=document.getElementById('obdQ').value;
+  var box=document.getElementById('obdResult');
+  if(!raw.trim()){box.innerHTML="";return;}
+  var hits=searchObdCatalog(raw,PARTS);
   if(!hits.length){box.innerHTML='<div class="alert warnb">Sin coincidencia en la semilla actual. Revisa el código (formato P0xxx) o prueba con los accesos rápidos de abajo.</div>';return;}
-  box.innerHTML=hits.map(function(p){return '<div class="alert okb">Revisa: <button class="btn-ghost" data-goto="'+p.id+'">'+p.nombre+'</button> <span class="mono">'+p.oem+'</span> — '+p.ubicacion+'</div>';}).join('');
+  box.innerHTML=hits.map(function(p){return '<div class="alert warnb">Coincidencia orientativa de la semilla: <button class="btn-ghost" data-goto="'+p.id+'">'+p.nombre+'</button> <span class="mono">'+p.oem+'</span> — confirma la referencia con el VIN antes de comprar o reparar.</div>';}).join('');
   box.querySelectorAll('[data-goto]').forEach(function(b){b.addEventListener('click',function(){selectPart(b.getAttribute('data-goto'),true);});});
 }
 document.getElementById('obdBtn').addEventListener('click',searchObd);
@@ -186,18 +180,9 @@ document.getElementById('obdQ').addEventListener('keydown',function(e){if(e.key=
 /* ============ IDENTIFICACIÓN ============ */
 document.getElementById('idForm').addEventListener('submit',function(e){
   e.preventDefault();
-  var plate=document.getElementById('plate').value.trim(),vin=document.getElementById('vin').value.trim().toUpperCase();
-  var gear=document.getElementById('selGear').value;var res=document.getElementById('idResult');
-  if(vin){
-    if(/^WBAUF3[12]/.test(vin)) {res.className="ok";res.textContent="✓ VIN coherente con E87 118i (tipo UF31/UF32): coche piloto confirmado, motor N46B20B, cambio "+gear+".";return;}
-    if(vin.length>=11){res.className="warn";res.textContent="Ese VIN no empieza por WBAUF31/32: no coincide con el E87 118i del piloto. Se mantiene cargado el coche base hasta que exista ese modelo en el catálogo.";return;}
-    res.className="warn";res.textContent="VIN demasiado corto: un VIN completo tiene 17 caracteres.";return;
-  }
-  if(plate){
-    if(/^\d{4}\s?[A-Z]{3}$/i.test(plate)){res.className="ok";res.textContent="✓ Matrícula con formato válido. Asociada en esta sesión al coche piloto: BMW E87 118i N46B20B, cambio "+gear+".";return;}
-    res.className="warn";res.textContent="Formato de matrícula no reconocido (esperado: 1234 ABC).";return;
-  }
-  res.className="ok";res.textContent="✓ Selector manual: BMW Serie 1 (E87) 118i · N46B20B · "+gear+". Es el coche piloto cargado en el visor.";
+  var res=document.getElementById('idResult');
+  res.className="warn";
+  res.textContent="Perfil manual activo: BMW E87 118i Pre-LCI N46B20B, UF31/UF32, 5 puertas. La compatibilidad final de piezas debe confirmarse por VIN en el catálogo BMW.";
 });
 
 /* ============ SELECCIÓN + 3D (hooks definidos tras init) ============ */
@@ -338,7 +323,7 @@ var hoodOpen=false,glbHoodNodes=[],glbMats=[];
 var realModel=false,hoodNode=null;
 var modelNoteEl=document.getElementById('modelNote');
 var ORIG_NOTE=modelNoteEl?modelNoteEl.innerHTML:"";
-var REAL_NOTE='<strong>Modelo real cargado:</strong> BMW E87 del mod de BeamNG convertido (<span class="mono">bmw-e87.glb</span>, Draco, 4,42 m de largo), con los pins de cada sistema sobre la carrocería. El botón de capó oculta el nodo <span class="mono">se87_hood</span> para ver el vano motor. Ojo con su alcance: el mod es un LCI 2007–2011 con piezas mezcladas de E81/E82/E91, así que sirve como carrocería 3D para situar los pins, pero <strong>nunca para validar referencias OEM de carrocería o faros</strong>: el catálogo sigue siendo el del Pre-LCI (UF31/UF32, N46B20B). La carrocería queda en su blanco original del mod: en el .glb no hay un material de pintura propio (los paneles comparten materiales con chasis e interior), así que teñirla mancharía también esas piezas.';
+var REAL_NOTE='<strong>Alcance del visor 3D:</strong> el GLB disponible es una carrocería LCI del mod de BeamNG y se usa solo para orientación visual. Los pins son aproximados; no muestran el despiece, las piezas internas ni una posición segura para meter la mano. Una guía visual de reparación necesita CAD/diagramas correctos para el Pre-LCI y pasos de taller enlazados a fuente. Si el modelo no carga, el esquema provisional tampoco representa piezas reales.';
 /* En el modelo real el motor va más adelantado y compacto que en el esquema:
    la brida y la bomba de vacío (trasera de culata) se recolocan sobre el bloque. */
 var REAL_PIN_X={"brida":1.05,"bomba-vacio":1.05};
@@ -424,7 +409,7 @@ function installGLTF(gltf,label){
   var hb=document.getElementById('hoodBtn');hb.textContent=glbHoodNodes.length?"Ocultar capó":"Abrir capó";hb.setAttribute('aria-pressed',"false");
   var pb=document.getElementById('provBanner');if(pb)pb.style.display="none";
   if(modelNoteEl)modelNoteEl.innerHTML=REAL_NOTE;
-  statusEl.textContent="Modelo real cargado: "+label+" · centrado y escalado a 4,42 m · pins activos"+(hoodNode?" · capó se87_hood separable con el botón de capó":(glbHoodNodes.length?" · capó separable detectado":" · sin capó separable por nombre: usa Rayos X para el vano"));
+  statusEl.textContent="Carrocería visual cargada: "+label+" · escala 4,42 m · pins aproximados"+(hoodNode?" · capó se87_hood separable con el botón":(glbHoodNodes.length?" · capó separable detectado":" · capó no separable por nombre: usa Rayos X"));
 }
 /* GLB drag & drop + file */
 function loadGLB(file){

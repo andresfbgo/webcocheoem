@@ -3,6 +3,7 @@ import Ajv from "ajv";
 import { readFileSync } from "node:fs";
 import catalog from "../data/e87-n46b20b.json";
 import schema from "../schemas/e87-n46b20b.schema.json";
+import { findCatalogInvariantViolations } from "../scripts/catalog-invariants.mjs";
 
 const ajv = new Ajv({ allErrors: true, strict: true });
 const validateCatalog = ajv.compile(schema);
@@ -30,5 +31,37 @@ describe("catálogo E87 N46B20B", () => {
     const jsonLength = glb.readUInt32LE(12);
     const gltf = JSON.parse(glb.toString("utf8", 20, 20 + jsonLength).trim());
     expect(gltf.extensionsUsed).toContain("KHR_draco_mesh_compression");
+  });
+
+  it("pasa todos los invariantes del catálogo actual", () => {
+    expect(findCatalogInvariantViolations(catalog)).toEqual([]);
+  });
+
+  it("detecta IDs duplicados, referencias colgantes y descripción ausente", () => {
+    const broken = structuredClone(catalog);
+    broken.parts[1].id = broken.parts[0].id;
+    broken.upgrades[0].id = broken.upgrades[1].id;
+    broken.upgrades[0].pieza = "pieza-inexistente";
+    broken.upgrades[3].piezaTxt = "";
+    const errors = findCatalogInvariantViolations(broken);
+    expect(errors.some((error) => error.includes("ID de pieza duplicado"))).toBe(true);
+    expect(errors.some((error) => error.includes("ID de mejora duplicado"))).toBe(true);
+    expect(errors.some((error) => error.includes("pieza inexistente"))).toBe(true);
+    expect(errors.some((error) => error.includes("necesita piezaTxt"))).toBe(true);
+  });
+
+  it("impide presentar la carrocería LCI como compatible o borrar el scope Pre-LCI", () => {
+    const wrongScope = structuredClone(catalog);
+    wrongScope.model3d.usage = "parts-fitment";
+    wrongScope.vehicle.variant = "LCI";
+    const errors = findCatalogInvariantViolations(wrongScope);
+    expect(errors.some((error) => error.includes("Pre-LCI"))).toBe(true);
+    expect(errors.some((error) => error.includes("visual-only"))).toBe(true);
+  });
+
+  it("detecta las referencias BMW incompatibles en cualquier ficha OEM", () => {
+    const wrongReference = structuredClone(catalog);
+    wrongReference.parts[0].oem = "11367585425";
+    expect(findCatalogInvariantViolations(wrongReference).some((error) => error.includes("11367585425"))).toBe(true);
   });
 });

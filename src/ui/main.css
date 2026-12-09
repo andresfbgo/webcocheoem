@@ -31,7 +31,7 @@ h3{font-size:17px}
 .chip b{color:var(--accent)}
 /* identification */
 .idbar{margin-top:12px;background:var(--panel);border:1px solid var(--line);padding:12px}
-.idbar form{display:grid;grid-template-columns:1fr 1.4fr 1fr 1fr auto;gap:8px;align-items:end}
+.idbar form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}
 label{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);display:block;margin-bottom:4px}
 input,select{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--ink);border-radius:3px;padding:7px 9px;font:inherit}
 .btn{background:var(--ink);color:var(--bg);border:1px solid var(--ink);border-radius:3px;padding:8px 14px;font-weight:700}
@@ -39,8 +39,14 @@ input,select{width:100%;background:var(--panel2);border:1px solid var(--line);co
 .btn-ghost{background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:3px;padding:7px 11px;font-weight:600}
 .btn-ghost[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
 #idResult{margin-top:9px;font-size:13.5px}
+.id-lookup-note{margin:0 0 8px}
 #idResult.ok{color:var(--green);font-weight:600}
 #idResult.warn{color:var(--red);font-weight:600}
+.data-warning{border-left:4px solid var(--amber);background:var(--panel2);padding:9px 11px;font-size:13px;margin:9px 0}
+.source-list{margin:5px 0;padding-left:18px;font-size:13px}
+.source-list a,.retailer-links a{overflow-wrap:anywhere}
+.retailer-links{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0}
+.itv.REVISAR{background:var(--yellow-bg);color:var(--yellow)}
 /* main grid */
 .grid{display:grid;grid-template-columns:300px minmax(0,1fr) 360px;gap:12px;margin-top:12px;align-items:start}
 .panel{background:var(--panel);border:1px solid var(--line);padding:12px}
@@ -112,11 +118,17 @@ footer{margin-top:16px;color:var(--muted);font-size:12.5px}
   #stage{height:460px}
 }
 @media (max-width:720px){
-  .idbar form{grid-template-columns:1fr 1fr}
-  .grid{grid-template-columns:1fr}
-  .lower{grid-template-columns:1fr}
-  .upgrid{grid-template-columns:1fr}
-  #stage{height:400px}
-  .partlist{max-height:300px}
+  .wrap{padding:10px 10px 24px}
+  .idbar form{grid-template-columns:minmax(0,1fr);align-items:stretch}
+  .idbar form>div{min-width:0}
+  .idbar form button{width:100%;min-height:44px}
+  .grid,.lower{grid-template-columns:minmax(0,1fr)}
+  .panel,.detail{min-width:0;grid-column:auto}
+  .upgrid{grid-template-columns:minmax(0,1fr)}
+  #stage{height:clamp(300px,54vh,420px);min-height:300px}
+  .partlist{max-height:300px;overflow:auto}
   h1{font-size:25px}
+  button,[role="button"],select,input{min-height:44px}
+  .syschips button,.obdchips button{min-height:44px}
+  .retailer-links a{min-height:44px;display:inline-flex;align-items:center}
 }

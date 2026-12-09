@@ -15,27 +15,25 @@
   <div class="top">
     <div class="brand">
       <h1>WebCocheOEM · Visor BMW E87</h1>
-      <p>Inspección pieza a pieza del coche piloto. Toca un pin en el 3D o una pieza del catálogo y tienes su ficha OEM completa: desmontaje, pares, economía taller / DIY y estado ITV.</p>
+      <p>Explora el coche piloto, consulta referencias y compara opciones. Cada dato técnico debe quedar vinculado a su fuente antes de usarse para comprar o reparar.</p>
     </div>
     <div class="spec-chips" aria-label="Ficha del vehículo">
       <span class="chip">BMW <b>Serie 1 E87</b> · 5 puertas</span>
-      <span class="chip">118i <b>N46B20B</b> · 2.0 gasolina · 129 CV</span>
+      <span class="chip">118i · motor <b>N46B20B</b></span>
       <span class="chip">Pre-LCI · Tipos <b>UF31 / UF32</b></span>
     </div>
   </div>
 
   <!-- IDENTIFICACIÓN -->
   <section class="idbar" aria-labelledby="idH">
-    <h2 id="idH">Identificar el coche</h2>
+    <h2 id="idH">Perfil del vehículo</h2>
+    <p class="small id-lookup-note">Este piloto cubre solo BMW E87 118i Pre-LCI N46B20B, 5 puertas (UF31/UF32). La identificación por VIN o matrícula se añadirá cuando haya un proveedor autorizado; no introduzcas esos datos en esta versión.</p>
     <form id="idForm">
-      <div><label for="plate">Matrícula</label><input id="plate" placeholder="1234 ABC" autocomplete="off"></div>
-      <div><label for="vin">Bastidor (VIN)</label><input id="vin" placeholder="WBAUF310…" autocomplete="off"></div>
-      <div><label for="selModel">Selector manual · Modelo</label>
-        <select id="selModel"><option>BMW Serie 1 (E87) 118i</option><option disabled>Audi — próximamente</option><option disabled>Mercedes-Benz — próximamente</option></select></div>
-      <div><label for="selGear">Cambio</label>
-        <select id="selGear"><option>Manual 5 velocidades</option><option>Automático</option></select></div>
-      <button class="btn btn-accent" type="submit">Identificar</button>    </form>
-    <div id="idResult" role="status">Sin identificar: estás viendo el coche piloto, BMW E87 118i N46B20B Pre-LCI.</div>
+      <div><label for="selModel">Vehículo del piloto</label>
+        <select id="selModel"><option value="e87-118i-prelci">BMW Serie 1 (E87) 118i Pre-LCI · N46B20B · UF31/UF32 · 5 puertas</option></select></div>
+      <button class="btn btn-accent" type="submit">Usar perfil piloto</button>
+    </form>
+    <div id="idResult" role="status">Perfil manual activo. Las piezas y su compatibilidad todavía deben confirmarse por VIN en un catálogo BMW.</div>
   </section>
 
   <div class="grid">
@@ -47,14 +45,14 @@
       <div class="syschips" id="sysChips" role="group" aria-label="Filtrar por sistema"></div>
       <div class="partlist" id="partList"></div>
       <p class="small" id="catCount" aria-live="polite" style="margin-top:7px"></p>
-      <p class="small" style="margin-top:9px">Semilla corregida: ninguna referencia de N52 (6 cil.) ni M54 entra en el N46 (4 cil.). VANOS correcto <span class="mono">11367560462</span>, brida trasera <span class="mono">11537583666</span>.</p>
-      <p class="small" style="margin-top:6px">Cobertura actual: 11 piezas en 5 sistemas. Escape, electrónica, transmisión e interior aún no tienen semilla validada, por eso no aparecen fichas de esos sistemas.</p>
+      <p class="small" style="margin-top:9px">La semilla contiene 11 piezas. Dos referencias tienen una fuente de aplicación enlazada; el resto necesita una auditoría por variante y VIN. La carrocería LCI del modelo 3D es solo visual.</p>
+      <p class="small" style="margin-top:6px">Cobertura actual: motor, admisión, refrigeración, suspensión y frenos. Escape, electrónica, transmisión e interior aún no tienen fichas auditadas.</p>
     </section>
 
     <!-- VISOR 3D -->
     <section class="panel viewer" aria-labelledby="visH">
       <h2 id="visH" class="small" style="padding:10px 10px 0;border:0;text-transform:uppercase;letter-spacing:.06em">Visor 3D — arrastra para girar · rueda / pellizca para zoom · clic en un pin</h2>
-      <p id="provBanner" style="margin:6px 10px 0"><span class="itv AMARILLO"><span class="dot"></span>ESQUEMA PROVISIONAL — no es el modelo real del E87</span> <span class="small">Sirve solo para situar los pins. El coche de verdad entra cargando su .glb abajo.</span></p>
+      <p id="provBanner" style="margin:6px 10px 0"><span class="itv REVISAR"><span class="dot"></span>CARGANDO MODELO VISUAL</span> <span class="small">La carrocería LCI no representa piezas internas ni valida el E87 Pre-LCI.</span></p>
       <div class="viewbar" role="group" aria-label="Vistas y capas">
         <button class="btn-ghost" data-view="persp">Perspectiva</button>
         <button class="btn-ghost" data-view="front">Frente</button>
@@ -69,7 +67,7 @@
       </div>
       <div id="stage">
         <div id="errBox" role="alert"></div>
-        <div class="stage-status" id="stageStatus">Cargando el modelo real del E87 (bmw-e87.glb)…</div>
+        <div class="stage-status" id="stageStatus">Cargando carrocería visual LCI (bmw-e87.glb)…</div>
         <div class="stage-hint">PC: WASD mueve el foco · Q/E sube y baja · En móvil: un dedo gira, dos hacen zoom. Suelta un .glb encima para sustituir el modelo base.</div>
       </div>
       <div class="glbrow">
@@ -97,7 +95,8 @@
       </div>
       <div id="obdResult" style="margin-top:8px"></div>
       <div class="obdchips" id="obdChips" aria-label="Búsquedas frecuentes"></div>
-      <h3 style="margin:16px 0 8px">Simulador de upgrades — real vs. percibido</h3>
+      <h3 style="margin:16px 0 8px">Modificaciones propuestas</h3>
+      <p class="small">Los precios, ganancias y dictámenes ITV guardados en la semilla no tienen fuente y fecha trazables; no se muestran como valores válidos hasta auditarlos.</p>
       <div class="upgrid" id="upGrid"></div>
       <div id="compatBox"></div>
     </section>
@@ -114,27 +113,24 @@
       </div>
       <div id="buildBody"></div>
       <div class="totals">
-        <div class="total"><span class="small">Total DIY (solo recambios)</span><b id="totDiy">0 €</b></div>
-        <div class="total"><span class="small">Total taller (recambio + mano de obra)</span><b id="totTaller">0 €</b></div>
+        <div class="total"><span class="small">Total DIY (solo recambios)</span><b id="totDiy">Pendiente</b></div>
+        <div class="total"><span class="small">Total taller (recambio + mano de obra)</span><b id="totTaller">Pendiente</b></div>
       </div>
       <div style="margin-top:10px"><span class="small" style="display:block;margin-bottom:5px">Estado ITV del conjunto</span><span id="buildItv"></span></div>
       <p class="small" id="homoLine" style="margin-top:7px"></p>
-      <p class="small" style="margin-top:9px">La build vive solo en esta sesión. Precios orientativos de recambio, no de un distribuidor en directo.</p>
+      <p class="small" style="margin-top:9px">La build vive solo en esta sesión. No incluye precios o dictámenes ITV mientras falten fuentes verificables.</p>
     </section>
   </div>
 
   <section class="panel" style="margin-top:12px" aria-labelledby="itvH">
-    <h2 id="itvH">Semáforo ITV en España — qué significa cada color</h2>
-    <div class="itvlegend">
-      <div><span class="itv VERDE"><span class="dot"></span>VERDE · Pasa directo</span><p>Pieza de serie o recambio equivalente que mantiene diámetro, cotas y emisiones originales. No hay que declarar nada: entra y pasa.</p></div>
-      <div><span class="itv AMARILLO"><span class="dot"></span>AMARILLO · Requiere homologación</span><p>La reforma es legalizable, pero hay que homologarla (proyecto técnico y certificado de taller) e inscribirla en la ficha técnica. Costes orientativos ya reflejados en las fichas: suspensión roscada 300–450 €, Stage 1 250–400 €. Sin homologar, la ITV lo marca como defecto grave.</p></div>
-      <div><span class="itv ROJO"><span class="dot"></span>ROJO · No apto</span><p>No hay vía de legalización tal cual está montado. El caso claro de la semilla: escape sin catalizador, que deja los gases fuera de norma y es rechazo seguro en la línea de emisiones.</p></div>
-    </div>
+    <h2 id="itvH">Homologación e ITV en España</h2>
+    <p>Esta web no emite todavía un dictamen de legalidad. La clasificación depende de la reforma concreta, el vehículo y la documentación del componente; confirma el caso con una estación ITV o un servicio de homologación.</p>
+    <p><a href="https://industria.gob.es/Calidad-Industrial/vehiculos/Paginas/homologacion-vehiculos.aspx" target="_blank" rel="noopener noreferrer">Manual oficial de Reformas de Vehículos (incluye Rev. 7, Corr. 2)</a> · <a href="https://industria.gob.es/Calidad-Industrial/vehiculos/Paginas/inspeccion-tecnica-vehiculos.aspx" target="_blank" rel="noopener noreferrer">Manual de procedimiento de inspección ITV (versión 7.9)</a></p>
   </section>
 
-  <div class="note" id="modelNote"><strong>Del esquema al modelo real:</strong> el visor carga por defecto el modelo real del E87, <span class="mono">bmw-e87.glb</span> (mod de BeamNG convertido, con compresión Draco), y los pins de cada sistema quedan situados sobre la carrocería en su sitio aproximado. Si el .glb no pudiera cargarse, el visor cae a un esquema provisional generado por código — que no es un modelo real del E87 ni sus piezas 3D son las piezas de verdad — y avisa del error. La arquitectura es: 1) el .glb real del E87, 2) pins 3D espaciales ligados a cada ficha, y 3) despiece técnico en la ficha (qué desmontar antes, qué cambiar a la vez, par de apriete). También puedes soltar otro .glb sobre el visor: se centra, se escala a 4,42 m y los pins se quedan.</div>
+  <div class="note" id="modelNote"><strong>Alcance del visor 3D:</strong> el GLB disponible es una carrocería LCI del mod de BeamNG y se usa solo para orientación visual. Los pins son aproximados; no muestran despiece, piezas internas ni una posición segura para meter la mano. Una guía visual de reparación necesita CAD/diagramas correctos para el Pre-LCI y pasos de taller enlazados a fuente. Si el modelo no carga, el esquema provisional tampoco representa piezas reales.</div>
 
-  <footer>WebCocheOEM · Coche piloto BMW E87 118i N46B20B (Pre-LCI, UF31/UF32). Referencias OEM de la semilla validada del proyecto; filtro, caja, tapa y servomotor Valvetronic van como piezas separadas, igual que termostato y radiador. Siguientes pasos del roadmap: ampliar el .json por sistemas, separar carrocería / motor / chasis en módulos reutilizables y añadir Audi y Mercedes-Benz sobre la misma base.</footer>
+  <footer>WebCocheOEM · Primer alcance: BMW E87 118i Pre-LCI N46B20B, UF31/UF32. Las búsquedas de tienda usan la referencia de la semilla y no certifican el ajuste. Los precios, reparaciones, compatibilidades e ITV se activarán conforme se documenten y revisen sus fuentes.</footer>
 </div>
 
 <script type="module" src="/src/main.js"></script>

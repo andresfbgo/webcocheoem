@@ -1,14 +1,8 @@
-# Radiografía del repositorio WebCocheOEM
+# Radiografía de WebCocheOEM
 
-Estado comprobado el 9 de diciembre de 2026. La rama `feat/v2-architecture` contiene la propuesta de migración; `main` conserva la versión publicada hasta que Andrés revise y apruebe el pull request.
+Estado del checkout `feat/v2-architecture` al 9 de diciembre de 2026. El PR #1 sigue abierto y no está integrado en `main`.
 
-## Estado anterior a la propuesta v2
-
-El `index.html` monolítico medía 9.429.762 bytes e incluía la aplicación, CSS, Three.js r186, los datos del catálogo, un decodificador Draco, y el modelo GLB, varios de ellos codificados en Base64. No había `package.json`, módulos fuente, datos JSON, esquema ni tests automatizados.
-
-El modelo binario `models/bmw-e87.glb` sí existe en la rama base y mide 2,47 MB. Tiene Draco + WebP, 122 mallas y 316.285 triángulos; el nodo de capó es `se87_hood` y la longitud usada por el visor es 4,42 m. Procede de una carrocería LCI 2007–2011 y solo se usa con fin visual para el piloto Pre-LCI.
-
-## Arquitectura v2 preparada
+## Repositorio y arquitectura
 
 ```
 index.html
@@ -20,32 +14,51 @@ models/bmw-e87.glb
 src/
   main.js
   core3d/model-loader.js
+  commerce/retailer-search.js
+  search/normalize.js
+  search/obd-search.js
   ui/application.js
   ui/main.css
-  search/                 (reservado para el Issue 1)
 scripts/
+  catalog-invariants.mjs
   copy-draco.mjs
   validate-data.mjs
 tests/
   dataIntegrity.test.js
-  search/                  (reservado para el Issue 1)
+  retailerSearch.test.js
+  search/obd-search.test.js
 .github/workflows/ci.yml
 ```
 
-Vite sirve la web como ES Modules. Three.js se instala por npm y usa los loaders oficiales de GLTF y Draco; el script de build copia el decodificador localmente. El HTML conserva el shell y la aplicación existente se extrae a un módulo, aún pendiente de dividir por responsabilidad. Los 11 registros y 6 mejoras pasan a un JSON único y se validan con JSON Schema/Ajv. Vitest comprueba esquema, referencias protegidas y el GLB.
+La app conserva 11 piezas y 6 modificaciones del catálogo semilla. Ajv valida la forma del JSON y un validador adicional comprueba IDs únicos, referencias entre fichas, exclusiones N52/M54 y el límite de uso del modelo LCI. Vitest cubre estos invariantes y el GLB.
 
-## Hallazgos y límites
+## Estado funcional
 
-- La aplicación conserva el buscador OBD en `src/ui/application.js`; ya elimina acentos mediante normalización NFD. El primer Issue lo extraerá conservando su comportamiento y añadirá casos límite; no se reinventa el normalizador.
-- El catálogo aún cubre solo la semilla existente; no están verificadas las piezas de escape, electrónica, transmisión e interior.
-- Las mejoras de Stage 1 y escape que no tienen ficha siguen sin colgar de una pieza; sus campos existentes se han preservado.
-- No se reescribieron los datos de precios, pares de apriete, montaje o compatibilidad.
-- La propuesta mantiene `src/core3d/` protegida para Jules salvo autorización expresa en un Issue.
-- Las pruebas y el build se ejecutan en CI; la base no debe considerarse aprobada hasta revisión de Andrés y auditoría de Codex.
+- El buscador OBD se extrajo a una función pura y conserva la normalización NFD existente.
+- El perfil del vehículo es manual y único. La UI no solicita VIN/matrícula mientras no haya un proveedor autorizado.
+- Las fichas pueden abrir búsquedas actuales por referencia OEM en AUTODOC y Amazon. No hay precios en vivo, afiliación ni garantía de compatibilidad.
+- Dos fichas tienen una fuente de aplicación enlazada (VANOS y brida trasera). Las demás siguen pendientes de auditoría.
+- Se ocultaron de la UI los precios, pares, tiempos, rendimientos y juicios ITV de la semilla que aún no tienen fuente/fecha registrada. La build muestra que falta validar.
+- Las reglas heredadas de combinación se presentan como posibles conflictos pendientes, sin afirmar incompatibilidad o legalidad concluyente.
+- La comprobación visual en 360×800, 720×900 y 1280×800 pasó sin desbordamiento horizontal; el formulario se apila en móvil y los controles principales alcanzan 44 px.
 
-## Orden de trabajo
+## Modelo 3D y alcance
 
-1. Separar el monolito y retirar los Base64 de librerías, decodificador y modelo.
-2. Mantener el catálogo como JSON tipado y validado por esquema, sin ampliar su contenido.
-3. Dejar Vitest, validación de datos y build en CI.
-4. Tras la aprobación de Andrés: Issues atómicas de Jules, primero buscador OBD y tests, después regresión de datos y finalmente móvil.
+`models/bmw-e87.glb` mide 2,47 MB, usa Draco + WebP y tiene 122 mallas y 316.285 triángulos. Procede de un mod BeamNG LCI 2007–2011. Es una carrocería visual: no representa el motor N46B20B, sus piezas internas, ni una ubicación segura para intervenir. Los pins del catálogo son aproximados. No hay .glb de piezas internas ni CAD/diagramas de reparación verificados para el piloto.
+
+## Límites que bloquean fases futuras
+
+- Identificación VIN/matrícula: falta proveedor con licencia, tratamiento de datos aprobado y credenciales gestionadas en servidor. La consulta puede devolver más de una variante; hay que resolverla con datos del coche.
+- Datos de piezas: faltan fuentes por afirmación para la mayoría de referencias, variantes, precios, pares, herramientas, tiempos y procedimientos.
+- Precios de tienda: requieren feed/API permitido o búsquedas externas; no se deben cachear en cifras estáticas sin fecha, moneda y enlace de fuente.
+- Compatibilidad y modificaciones: las reglas de la semilla todavía no llevan evidencias por combinación. Requieren reglas de montaje/componentes documentadas.
+- ITV España: usar el Manual de Reformas vigente y el procedimiento ITV aplicable. La web no debe emitir VERDE/AMARILLO/ROJO sin revisar la reforma exacta, el componente y la documentación.
+- Reparación 3D: faltan modelos Pre-LCI de piezas internas y procedimientos de taller; no fingir una secuencia manipulable sobre el GLB de carrocería LCI.
+
+## Qué estaba roto antes de v2
+
+La rama anterior concentraba HTML, CSS, Three.js, catálogo, GLB y Draco en un único `index.html` de 9.429.762 bytes, con recursos en Base64 y sin build, esquema, tests o módulos. V2 separó el arranque, la UI, el loader, los datos, el esquema y el build.
+
+## Próximas fases
+
+El orden y las dependencias externas están registrados en [ROADMAP.md](ROADMAP.md). No se empieza a ampliar a otras marcas mientras el perfil E87 no tenga la identificación, las fuentes y los flujos de reparación validados.

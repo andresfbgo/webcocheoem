@@ -1,40 +1,44 @@
 # WebCocheOEM
 
-Visor 3D para inspeccionar y modificar coches pieza por pieza.
+Guía de identificación, piezas, compatibilidad, compra y reparación para el BMW Serie 1 E87 118i Pre-LCI con motor N46B20B (UF31/UF32, 5 puertas).
 
-## Coche piloto
+## Estado actual
 
-BMW Serie 1 (E87) 118i, motor N46B20B, Pre-LCI, 5 puertas (UF31/UF32).
+La app usa Vite, ES Modules, Three.js y Vitest. Incluye una semilla de 11 piezas y 6 modificaciones, búsqueda por OBD/síntomas, build, y un visor GLB. El modelo disponible es una carrocería LCI 2007–2011 y solo se usa como referencia visual; los pins son aproximados y no identifican una zona segura de trabajo.
 
-El modelo de carrocería disponible procede de un mod BeamNG LCI 2007–2011. Se usa solo como visualización; no valida referencias OEM, faros ni piezas de carrocería del piloto Pre-LCI.
+El buscador OBD conserva la normalización NFD existente. La validación detecta IDs repetidos, relaciones rotas y referencias incompatibles N52/M54. Las fichas permiten buscar una referencia en AUTODOC y Amazon, pero esos resultados no comprueban el VIN ni proporcionan un precio en vivo.
+
+La búsqueda por VIN/matrícula todavía no está conectada a un proveedor. Las instrucciones, tiempos, pares, precios y dictámenes ITV que no tienen fuente y fecha registradas aparecen como pendientes, no como datos de reparación o compra. El estado de la evidencia y las fases siguientes están en [ROADMAP.md](ROADMAP.md).
+
+Las referencias VANOS `11367560462` y brida trasera `11537583666` tienen fuentes de aplicación asociadas en el JSON. La compatibilidad final siempre debe confirmarse por VIN; las páginas comerciales no sustituyen al catálogo del fabricante.
 
 ## Estructura
 
-- `index.html`: shell del visor.
-- `src/core3d/`: carga Three.js y el modelo GLB con Draco.
+- `index.html`: interfaz y flujo del usuario.
+- `src/core3d/`: Three.js, Draco y modelo GLB.
 - `src/ui/`: interfaz y estilos.
-- `src/search/`: lógica de búsqueda, pendiente de extraer en el primer Issue de Jules.
-- `data/e87-n46b20b.json`: semilla actual de 11 piezas y 6 mejoras.
-- `schemas/`: contrato de validación del catálogo.
-- `tests/`: Vitest, integridad del catálogo y del modelo.
-- `models/bmw-e87.glb`: modelo 3D existente, 2,47 MB.
-
-Los datos de catálogo se han movido desde el HTML sin ampliar la semilla ni corregir valores por intuición. No se inventan referencias OEM, precios ni datos técnicos. VANOS N46: `11367560462`; brida trasera: `11537583666`. No usar las referencias incompatibles N52 `11367585425` ni M54 `11537519710`.
+- `src/search/`: búsqueda OBD y normalización.
+- `src/commerce/`: enlaces de búsqueda por referencia OEM.
+- `data/e87-n46b20b.json`: semilla y fuentes registradas por ficha.
+- `schemas/`: contrato de datos.
+- `scripts/`: validación del catálogo.
+- `tests/`: Vitest para datos, búsqueda, integridad y enlaces.
+- `models/bmw-e87.glb`: modelo 3D, 2,47 MB, LCI visual únicamente.
 
 ## Desarrollo
 
 Requiere Node.js 22.12 o posterior.
 
 ```sh
-npm install
+npm ci
 npm run dev
 npm run validate:data
 npm test
 npm run build
 ```
 
-Vite empaqueta los assets del decodificador Draco desde Three.js como archivos locales del build. `node_modules/` y `dist/` no se versionan.
+Vite empaqueta Draco desde Three.js. `node_modules/` y `dist/` no se versionan.
 
-## Flujo del equipo
+## Trabajo y revisión
 
-Jules trabaja solo mediante Issues atómicas y pull requests. Codex audita los cambios y Andrés decide si se aceptan. La arquitectura v2 está en un pull request de revisión; las tareas de Jules quedan bloqueadas hasta que Andrés lo apruebe.
+Codex implementa por fases en ramas y PRs revisables, sin aprobación paso a paso. Andrés decide la integración final. Jules realiza auditorías independientes. No se guardan claves de proveedores en el navegador o el repositorio.

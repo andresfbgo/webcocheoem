@@ -56,6 +56,14 @@
       ],
       "fab": "BMW · INA / Schaeffler",
       "desc": "Regula el avance del árbol de levas de admisión. Es la referencia del N46 de 4 cilindros: la 11367585425 es del N52 de 6 cilindros y no vale aquí.",
+      "sources": [
+        {
+          "label": "BMW Group Shop UK: referencia y aplicación E87 118i N46 UF31/UF32",
+          "url": "https://shop.bmw.co.uk/product/genuine-cylinder-head-solenoid-valve-solv-11-36-7-560-462",
+          "checkedAt": "2026-12-09",
+          "supports": ["reference", "vehicle-fitment"]
+        }
+      ],
       "pin": [
         1.52,
         1.06,
@@ -94,6 +102,14 @@
       ],
       "fab": "BMW · Febi · Meyle",
       "desc": "Brida plástica que se fisura con los años y pierde por detrás, donde casi no se ve. La 11537519710 es del M54 y no entra en el N46.",
+      "sources": [
+        {
+          "label": "eStore Central: catálogo E87 118i N46 5 puertas, referencia 11537583666",
+          "url": "https://www.estore-central.com/bmw-parts-catalog/E87-118i-N46/5-doors/Engine/Cylinder-Head-Attached-Parts/",
+          "checkedAt": "2026-12-09",
+          "supports": ["reference", "vehicle-fitment"]
+        }
+      ],
       "pin": [
         0.42,
         1,
