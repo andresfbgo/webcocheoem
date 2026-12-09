@@ -15,6 +15,7 @@ src/
   main.js
   core3d/model-loader.js
   commerce/retailer-search.js
+  configuration/build-storage.js
   pricing/estimate.js
   search/normalize.js
   search/obd-search.js
@@ -26,6 +27,7 @@ scripts/
   validate-data.mjs
 tests/
   dataIntegrity.test.js
+  configuration/build-storage.test.js
   retailerSearch.test.js
   pricing/estimate.test.js
   search/obd-search.test.js
@@ -43,6 +45,7 @@ La app conserva 11 piezas y 6 modificaciones del catálogo semilla. Ajv valida l
 - El catálogo y el esquema limitan las observaciones de precio a España (ES) y euros (EUR). Otras propuestas indican precio pendiente hasta localizar una referencia española comparable.
 - Las cifras heredadas sin fuente siguen ocultas: la build marca precios no cubiertos como pendientes. El rango español disponible corresponde al filtro; pares, tiempos, rendimientos y juicios ITV todavía no se publican como hechos verificados.
 - La build muestra “compatibilidad sin evaluar” mientras no existan reglas con fuentes para esta configuración.
+- La build y el estado de cada elemento (planificado, comprado o montado) se guardan en el navegador local. No se guarda VIN/matrícula ni se sincroniza con otros dispositivos.
 - La comprobación visual en 360×800, 720×900 y 1280×800 pasó sin desbordamiento horizontal; el formulario se apila en móvil y los controles principales alcanzan 44 px.
 
 ## Modelo 3D y alcance
@@ -65,4 +68,3 @@ La rama anterior concentraba HTML, CSS, Three.js, catálogo, GLB y Draco en un �
 ## Próximas fases
 
 El orden y las dependencias externas están registrados en [ROADMAP.md](ROADMAP.md). No se empieza a ampliar a otras marcas mientras el perfil E87 no tenga la identificación, las fuentes y los flujos de reparación validados.
-

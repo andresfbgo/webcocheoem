@@ -8,6 +8,7 @@ import { buildRetailerSearchLinks } from "../commerce/retailer-search.js";
 import { evaluateBuildRules } from "../configuration/evaluate-rules.js";
 import { canOfferPurchaseSearch } from "../data/evidence.js";
 import { estimatePriceRange } from "../pricing/estimate.js";
+import { BUILD_STATUSES, loadBuildState, saveBuildState } from "../configuration/build-storage.js";
 
 export function startApplication(catalog) {
   "use strict";
@@ -56,7 +57,14 @@ function retailerMarkup(part){
 }
 
 /* ============ CATÁLOGO ============ */
-var selectedId="vanos", sysFilter="Todos", build=[];var systems=["Todos"]; PARTS.forEach(function(p){if(systems.indexOf(p.sistema)<0)systems.push(p.sistema);});
+var buildStorage=null;try{buildStorage=window.localStorage;}catch{}
+function restoreBuild(){
+  return loadBuildState(buildStorage,catalog.vehicle.id,PARTS,UPGRADES).map(function(item){
+    var record=item.kind==="pieza"?partById(item.id):upById(item.id);
+    return {kind:item.kind,id:item.id,nombre:item.kind==="pieza"?record.nombre+" (serie)":record.nombre,status:item.status,precio:null,manoObra:null,itv:"REVISAR"};
+  });
+}
+var selectedId="vanos", sysFilter="Todos", build=restoreBuild();var systems=["Todos"]; PARTS.forEach(function(p){if(systems.indexOf(p.sistema)<0)systems.push(p.sistema);});
 var sysChips=document.getElementById('sysChips');
 systems.forEach(function(s){
   var b=document.createElement('button');b.textContent=s;b.setAttribute('aria-pressed',s==="Todos"?"true":"false");
@@ -118,6 +126,7 @@ function renderDetail(){
 /* ============ BUILD ============ */
 function addToBuild(item){
   for(var i=0;i<build.length;i++)if(build[i].id===item.id&&build[i].kind===item.kind){renderBuild();return false;}
+  if(!BUILD_STATUSES.includes(item.status))item.status="planned";
   build.push(item);renderBuild();return true;
 }
 function flashBtn(btn,added){
@@ -130,12 +139,18 @@ function compatAlerts(){
 function worstItv(){return "REVISAR";}
 function renderBuild(){
   var box=document.getElementById('buildBody');
+  build.forEach(function(item){if(!BUILD_STATUSES.includes(item.status))item.status="planned";});
   if(!build.length){box.innerHTML='<p class="small">Build vacía. Añade recambios desde la ficha o upgrades desde el simulador, o carga un preset.</p>';}
   else{
-    var h='<table class="build"><tr><th>Elemento</th><th>Revisión</th><th class="n">Precio ES</th><th></th></tr>';
-    build.forEach(function(b,i){h+='<tr><td>'+b.nombre+'</td><td>pendiente</td><td class="n">'+buildItemPriceMarkup(b)+'</td><td class="n"><button class="btn-ghost" data-rm="'+i+'" aria-label="Quitar">✕</button></td></tr>';});
+    var statusLabels={planned:"Planificada",purchased:"Comprada",installed:"Montada"};
+    var h='<table class="build"><tr><th>Elemento</th><th>Estado</th><th class="n">Precio ES</th><th></th></tr>';
+    build.forEach(function(b,i){
+      var options=BUILD_STATUSES.map(function(status){return '<option value="'+status+'"'+(b.status===status?' selected':'')+'>'+statusLabels[status]+'</option>';}).join('');
+      h+='<tr><td>'+b.nombre+'</td><td><select class="build-status" data-state="'+i+'" aria-label="Estado de '+escapeHtml(b.nombre)+'">'+options+'</select><span class="small build-itv-state">ITV por revisar</span></td><td class="n">'+buildItemPriceMarkup(b)+'</td><td class="n"><button class="btn-ghost" data-rm="'+i+'" aria-label="Quitar '+escapeHtml(b.nombre)+'">✕</button></td></tr>';
+    });
     h+='</table>';box.innerHTML=h;
     box.querySelectorAll('[data-rm]').forEach(function(btn){btn.addEventListener('click',function(){build.splice(parseInt(btn.getAttribute('data-rm'),10),1);renderBuild();});});
+    box.querySelectorAll('[data-state]').forEach(function(select){select.addEventListener('change',function(){build[parseInt(select.getAttribute('data-state'),10)].status=select.value;renderBuild();});});
   }
   var totalEstimate=build.reduce(function(total,item){var range=buildItemPriceRange(item);if(!range)return total;return {low:total.low+range[0],high:total.high+range[1],count:total.count+1};},{low:0,high:0,count:0});
   var missingPrices=build.length-totalEstimate.count;
@@ -159,6 +174,9 @@ function renderBuild(){
     return '<div class="alert warnb"><strong>'+typeLabel+'</strong><p>'+escapeHtml(rule.explanation)+'</p><p><strong>Recomendación:</strong> '+escapeHtml(rec.text)+(replacementName?' <span>Elemento propuesto: '+escapeHtml(replacementName)+'.</span>':'')+'</p>'+action+'<ul class="source-list">'+sources+'</ul></div>';
   }).join(''):(build.length?'<div class="alert warnb">Compatibilidad sin evaluar: no hay reglas con fuente para esta combinación. Confirma el ajuste por VIN antes de comprar o montar.</div>':'');
   cb.querySelectorAll('[data-rule-action]').forEach(function(btn){btn.addEventListener('click',function(){applyCompatibilityRule(btn.getAttribute('data-rule-action'));});});
+  var saveNotice=document.getElementById('buildSaveState');
+  var saved=saveBuildState(buildStorage,catalog.vehicle.id,build);
+  if(saveNotice)saveNotice.textContent=saved?"Build guardada en este navegador; no se envía al servidor.":"No se pudo guardar en este navegador. Descarga el resumen antes de salir.";
 }
 function escapeHtml(value){return String(value).replace(/[&<>"']/g,function(char){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char];});}
 function buildItemName(reference){
@@ -199,9 +217,10 @@ document.getElementById('clearBuild').addEventListener('click',function(){build=
 document.getElementById('dlBuild').addEventListener('click',function(){
   if(!build.length){flashBtn(this,false);return;}
   var lines=["WebCocheOEM — Mi build","BMW Serie 1 (E87) 118i · N46B20B · Pre-LCI (UF31/UF32)","Fecha: "+new Date().toLocaleDateString('es-ES'),""];
-  build.forEach(function(b){var range=buildItemPriceRange(b);lines.push("- "+b.nombre+" · precio ES "+(range?euroFormat.format(range[0])+"–"+euroFormat.format(range[1])+" aprox. (±25%)":"pendiente")+" · compatibilidad/ITV pendiente");});
+  var statusLabels={planned:"planificada",purchased:"comprada",installed:"montada"};
+  build.forEach(function(b){var range=buildItemPriceRange(b);lines.push("- "+b.nombre+" · estado "+(statusLabels[b.status]||"planificada")+" · precio ES "+(range?euroFormat.format(range[0])+"–"+euroFormat.format(range[1])+" aprox. (±25%)":"pendiente")+" · compatibilidad/ITV pendiente");});
   var totals=build.reduce(function(total,item){var range=buildItemPriceRange(item);return range?{low:total.low+range[0],high:total.high+range[1],count:total.count+1}:total;},{low:0,high:0,count:0});
-  lines.push("","Total parcial de recambios España: "+(totals.count?euroFormat.format(totals.low)+"–"+euroFormat.format(totals.high)+" aprox. (±25%)":"pendiente")+".","Las estimaciones no incluyen portes ni mano de obra; la compatibilidad y legalidad deben confirmarse para el VIN/configuración exactos.","La build vive solo en esta sesión.");
+  lines.push("","Total parcial de recambios España: "+(totals.count?euroFormat.format(totals.low)+"–"+euroFormat.format(totals.high)+" aprox. (±25%)":"pendiente")+".","Las estimaciones no incluyen portes ni mano de obra; la compatibilidad y legalidad deben confirmarse para el VIN/configuración exactos.","La build se guarda en el navegador; no contiene VIN ni matrícula.");
   var blob=new Blob([lines.join("\n")],{type:"text/plain;charset=utf-8"});
   var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download="build-webcocheoem-e87.txt";document.body.appendChild(a);a.click();a.remove();
   setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
@@ -540,4 +559,3 @@ function animate(){
 window.addEventListener('resize',function(){if(!renderer)return;camera.aspect=stage.clientWidth/stage.clientHeight;camera.updateProjectionMatrix();renderer.setSize(stage.clientWidth,stage.clientHeight);});
 try{init3D();selectPart('vanos',false);loadBundledModel();}catch(e){errBox.style.display='block';errBox.textContent='El visor 3D no pudo arrancar: '+e.message;}
 }
-

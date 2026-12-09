@@ -21,6 +21,8 @@ Se trabaja en fases autónomas y PRs revisables. Codex no espera aprobación pas
 - [x] Invariantes de datos y referencias N52/M54.
 - [x] Primera adaptación móvil.
 - [x] Enlaces de búsqueda de compra por número OEM en AUTODOC y Amazon.
+- [x] Guardar en el navegador la build y su estado, sin VIN ni matrícula.
+- [x] Mostrar un rango orientativo para la oferta española disponible (±25%).
 - [x] Ocultar cifras y afirmaciones no auditadas; explicar el alcance del GLB y del identificador.
 - [x] Verificación visual a 360×800, 720×900 y 1280×800.
 
@@ -101,4 +103,3 @@ La semilla vincula fuentes de aplicación para VANOS 11367560462, termostato 115
 - [B-Parts: matrícula y compatibilidad por versión](https://www.b-parts.com/es/faqs/el-recambio)
 - [Ministerio de Industria: Manual de Reformas de Vehículos](https://industria.gob.es/Calidad-Industrial/vehiculos/Paginas/homologacion-vehiculos.aspx)
 - [Ministerio de Industria: inspección ITV y versión 7.9](https://industria.gob.es/Calidad-Industrial/vehiculos/Paginas/inspeccion-tecnica-vehiculos.aspx)
-

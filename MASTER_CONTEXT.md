@@ -10,6 +10,8 @@ WebCocheOEM será una guía que identifica el vehículo, encuentra piezas, expli
 
 La app actual es una base modular en Vite/ES Modules. Tiene catálogo semilla de 11 piezas y 6 modificaciones, búsqueda OBD, build y modelo GLB. El modelo es una carrocería LCI de BeamNG y sirve solo para orientación visual; no muestra piezas internas ni puntos seguros de trabajo.
 
+La selección de la build se conserva en el navegador local junto al estado de cada pieza (planificada, comprada o montada). No guarda VIN ni matrícula ni sincroniza esos datos.
+
 ## Reglas de confianza
 
 - No inventar referencias, compatibilidades, precios, pares de apriete, tiempos, potencia o dictámenes ITV.
@@ -33,4 +35,3 @@ PR #1 (feat/v2-architecture) contiene la base modular, búsqueda OBD, reglas de 
 ## Orden de trabajo
 
 Seguir ROADMAP.md: priorizar flujos utilizables de diagnóstico, cambio de piezas, build e ITV; auditar referencias y precios españoles; implementar compatibilidad con fuentes y reparaciones documentadas; resolver identificación con proveedor autorizado; ampliar después las capas y el despiece 3D Pre-LCI.
-

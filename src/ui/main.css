@@ -109,6 +109,8 @@ input,select{width:100%;background:var(--panel2);border:1px solid var(--line);co
 .next-steps li strong,.next-steps li span{display:block}
 .next-steps li span{margin-top:3px;color:var(--muted);line-height:1.35}
 .build-price small{display:block;color:var(--muted);font-size:10px}
+.build-status{min-height:34px;padding:4px 6px;font-size:12px}
+.build-itv-state{display:block;margin-top:3px;white-space:nowrap}
 .meter{height:8px;background:var(--chip);border-radius:4px;overflow:hidden}
 .meter i{display:block;height:100%;background:var(--accent)}
 .diff{display:flex;gap:3px}
@@ -178,4 +180,3 @@ footer{margin-top:16px;color:var(--muted);font-size:12.5px}
   .visual-section #stage{height:clamp(300px,54vh,420px);min-height:300px}
   .next-steps{grid-template-columns:minmax(0,1fr)}
 }
-
