@@ -26,22 +26,19 @@ describe("catálogo E87 N46B20B", () => {
   it("exige importe y moneda en euros de España para toda fuente de precio", () => {
     const invalid = structuredClone(catalog);
     const filter = invalid.parts.find((part) => part.id === "filtro");
-    filter.sources[0].price.market = "UK";
+    filter.sources.find((source) => source.supports.includes("price")).price.market = "UK";
     expect(validateCatalog(invalid)).toBe(false);
     expect(findCatalogInvariantViolations(invalid).some((error) => error.includes("mercado ES"))).toBe(true);
   });
 
-  it("solo conserva una observación de precio en euros para el mercado español", () => {
-    const prices = catalog.parts.flatMap((part) => (part.sources || [])
+  it("mantiene precios españoles en euros y distingue las observaciones comparables", () => {
+    const prices = [...catalog.parts, ...catalog.upgrades].flatMap((record) => (record.sources || [])
       .filter((source) => source.supports.includes("price"))
       .map((source) => source.price));
-    expect(prices).toEqual([{
-      amount: 29.5,
-      currency: "EUR",
-      market: "ES",
-      productType: "genuine-bmw",
-      vatIncluded: true,
-    }]);
+    expect(prices.map((price) => price.amount).sort((a, b) => a - b))
+      .toEqual([8.76, 10.99, 28.34, 29.5, 50.9, 57.49, 58.68, 72.37, 102.09]);
+    expect(prices.every((price) => price.currency === "EUR" && price.market === "ES")).toBe(true);
+    expect(prices.filter((price) => price.basis === "comparable-product")).toHaveLength(2);
   });
 
   it("mantiene el GLB binario, comprimido con Draco y por debajo de 15 MB", () => {
@@ -126,4 +123,3 @@ describe("catálogo E87 N46B20B", () => {
     expect(findCatalogInvariantViolations(wrongReference).some((error) => error.includes("11367585425"))).toBe(true);
   });
 });
-
