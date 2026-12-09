@@ -10,7 +10,7 @@ El buscador OBD conserva la normalización NFD existente. La validación detecta
 
 La búsqueda por VIN/matrícula todavía no está conectada a un proveedor. Las instrucciones, tiempos, pares y dictámenes ITV sin fuente aparecen como pendientes. En ITV se puede preparar un resumen local para consultar una modificación con una estación o un servicio de homologación. No se envía ni guarda VIN/matrícula, y no determina legalidad. Los precios se refieren solo a España y pueden mostrarse como rangos orientativos de ±25% sobre una oferta española con fecha; no son cotizaciones en vivo y no confirman compatibilidad. El estado y las fases siguientes están en [ROADMAP.md](ROADMAP.md).
 
-La build se guarda en el almacenamiento local del navegador elegido, con identificadores de piezas y su estado (planificada, comprada o montada). No se guarda VIN ni matrícula y los datos no se sincronizan entre dispositivos.
+La build se guarda en el navegador con los IDs, el estado y una lista personal para preparar una reparación. La lista ayuda a recordar confirmar variante, referencia, procedimiento y medios; no contiene instrucciones ni la valida la web. No se guarda VIN ni matrícula y no se sincroniza entre dispositivos.
 
 Hay ofertas españolas consultadas el 9 de diciembre de 2026 para el filtro original BMW `13717532754` (29,50 €), VANOS Gates `11367560462` (58,68 €), brida BMW original `11537583666` (28,34 €) y aftermarket (8,76 €), termostato Meat&Doria `11537510959` (50,90 €) y servomotor Valvetronic NTY `11377548387` (102,09 €). La app aplica ±25% a cada observación y distingue genuino BMW de aftermarket. Para filtros deportivos queda una referencia comparable BMC, sin confirmar el motor exacto ni el ajuste por VIN. Los precios de Febi y CARMOTION se retiraron porque procedían de una fuente que prohíbe reproducir sus datos. Los portes y la aplicación exacta por VIN no están confirmados en todas las ofertas.
 
@@ -25,10 +25,12 @@ La interfaz solo muestra una referencia como buscable cuando hay fuente tanto pa
 - `src/commerce/`: enlaces de búsqueda por referencia OEM.
 - `src/configuration/`: compatibilidad y guardado local de la build.
 - `src/pricing/`: cálculo de rangos orientativos sobre precios observados en España.
+- `src/repairs/`: preparación personal previa al trabajo; no sustituye un manual de taller.
 - `data/e87-n46b20b.json`: semilla y fuentes registradas por ficha.
 - `schemas/`: contrato de datos.
 - `scripts/`: validación del catálogo.
 - `tests/`: Vitest para datos, búsqueda, integridad y enlaces.
+- `tests/repairs/`: reglas de la lista de preparación.
 - `models/bmw-e87.glb`: modelo 3D, 2,47 MB, LCI visual únicamente.
 
 ## Desarrollo

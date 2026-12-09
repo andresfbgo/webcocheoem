@@ -14,17 +14,17 @@ function createStorage(initialValue = null) {
 }
 
 describe("guardado local de la build", () => {
-  it("guarda y recupera solo identificadores y estado para el vehículo elegido", () => {
+  it("guarda IDs, estado y checks de preparación para el vehículo elegido", () => {
     const storage = createStorage();
     const build = [
-      { kind: "pieza", id: "filtro", nombre: "Filtro (serie)", status: "purchased" },
+      { kind: "pieza", id: "filtro", nombre: "Filtro (serie)", status: "purchased", repairReadiness: { vehicle: true, part: true, procedure: false, "tools-safety": true } },
       { kind: "upgrade", id: "up-conico", nombre: "Filtro cónico", status: "planned" },
     ];
 
     expect(saveBuildState(storage, "e87-118i-prelci", build)).toBe(true);
     expect(loadBuildState(storage, "e87-118i-prelci", parts, upgrades)).toEqual([
-      { kind: "pieza", id: "filtro", status: "purchased" },
-      { kind: "upgrade", id: "up-conico", status: "planned" },
+      { kind: "pieza", id: "filtro", status: "purchased", repairReadiness: { vehicle: true, part: true, procedure: false, "tools-safety": true } },
+      { kind: "upgrade", id: "up-conico", status: "planned", repairReadiness: { vehicle: false, part: false, procedure: false, "tools-safety": false } },
     ]);
     expect(loadBuildState(storage, "otro-coche", parts, upgrades)).toEqual([]);
   });
@@ -39,9 +39,19 @@ describe("guardado local de la build", () => {
     });
 
     expect(loadBuildState(storage, "e87-118i-prelci", parts, upgrades)).toEqual([
-      { kind: "pieza", id: "filtro", status: "planned" },
+      { kind: "pieza", id: "filtro", status: "planned", repairReadiness: { vehicle: false, part: false, procedure: false, "tools-safety": false } },
     ]);
     expect(loadBuildState(null, "e87-118i-prelci", parts, upgrades)).toEqual([]);
     expect(saveBuildState(null, "e87-118i-prelci", [])).toBe(false);
+  });
+
+  it("migra una build antigua sin lista de preparación y descarta claves desconocidas", () => {
+    const storage = createStorage({
+      vehicleId: "e87-118i-prelci",
+      items: [{ kind: "pieza", id: "filtro", status: "planned", repairReadiness: { vehicle: true, invented: true } }],
+    });
+
+    expect(loadBuildState(storage, "e87-118i-prelci", parts, upgrades)[0].repairReadiness)
+      .toEqual({ vehicle: true, part: false, procedure: false, "tools-safety": false });
   });
 });

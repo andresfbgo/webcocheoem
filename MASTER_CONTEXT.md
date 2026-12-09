@@ -10,7 +10,7 @@ WebCocheOEM será una guía que identifica el vehículo, encuentra piezas, expli
 
 La app actual es una base modular en Vite/ES Modules. Tiene catálogo semilla de 11 piezas y 6 modificaciones, búsqueda OBD, build y modelo GLB. El modelo es una carrocería LCI de BeamNG y sirve solo para orientación visual; no muestra piezas internas ni puntos seguros de trabajo. El flujo ITV puede generar un resumen local para preguntar por una modificación, sin emitir dictamen ni enviar datos a terceros.
 
-La selección de la build se conserva en el navegador local junto al estado de cada pieza (planificada, comprada o montada). No guarda VIN ni matrícula ni sincroniza esos datos.
+La selección de la build se conserva en el navegador local junto al estado de cada elemento y una lista personal previa a reparar: confirmar variante, referencia, procedimiento y medios. Es una nota del usuario, no una verificación técnica ni instrucciones de desmontaje. No guarda VIN ni matrícula ni sincroniza esos datos.
 
 ## Reglas de confianza
 
@@ -30,7 +30,7 @@ La selección de la build se conserva en el navegador local junto al estado de c
 
 ## Estado
 
-PR #1 (feat/v2-architecture) contiene la base modular, búsqueda OBD, reglas de integridad y fuentes iniciales. La interfaz ya prioriza rutas de diagnóstico, piezas, build e ITV antes del visor 3D. Muestra ofertas españolas para filtro original, VANOS, brida, termostato, Valvetronic y una referencia BMC comparable como rangos orientativos ±25%, con clase de producto y fecha; el ajuste por VIN y los portes deben confirmarse aparte. Se retiraron dos observaciones de AUTODOC por sus condiciones sobre reproducción de datos. La búsqueda por VIN/matrícula, el precio en vivo y las instrucciones de reparación verificadas siguen pendientes.
+PR #1 (feat/v2-architecture) contiene la base modular, búsqueda OBD, reglas de integridad y fuentes iniciales. La interfaz ya prioriza rutas de diagnóstico, piezas, build e ITV antes del visor 3D. Muestra ofertas españolas para filtro original, VANOS, brida, termostato, Valvetronic y una referencia BMC comparable como rangos orientativos ±25%, con clase de producto y fecha; el ajuste por VIN y los portes deben confirmarse aparte. Se retiraron dos observaciones de AUTODOC por sus condiciones sobre reproducción de datos. La build incluye una lista personal de preparación; no confirma que la persona, pieza o procedimiento sean aptos. La búsqueda por VIN/matrícula, el precio en vivo y las instrucciones de reparación verificadas siguen pendientes.
 
 ## Orden de trabajo
 

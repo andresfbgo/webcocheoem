@@ -9,6 +9,7 @@ import { evaluateBuildRules } from "../configuration/evaluate-rules.js";
 import { canOfferPurchaseSearch } from "../data/evidence.js";
 import { estimatePriceRange } from "../pricing/estimate.js";
 import { BUILD_STATUSES, loadBuildState, saveBuildState } from "../configuration/build-storage.js";
+import { REPAIR_READINESS_STEPS, getRepairReadinessProgress, normalizeRepairReadiness } from "../repairs/readiness.js";
 
 export function startApplication(catalog) {
   "use strict";
@@ -63,10 +64,10 @@ var buildStorage=null;try{buildStorage=window.localStorage;}catch{}
 function restoreBuild(){
   return loadBuildState(buildStorage,catalog.vehicle.id,PARTS,UPGRADES).map(function(item){
     var record=item.kind==="pieza"?partById(item.id):upById(item.id);
-    return {kind:item.kind,id:item.id,nombre:item.kind==="pieza"?record.nombre+" (serie)":record.nombre,status:item.status,precio:null,manoObra:null,itv:"REVISAR"};
+    return {kind:item.kind,id:item.id,nombre:item.kind==="pieza"?record.nombre+" (serie)":record.nombre,status:item.status,repairReadiness:item.repairReadiness,precio:null,manoObra:null,itv:"REVISAR"};
   });
 }
-var selectedId="vanos", sysFilter="Todos", build=restoreBuild();var systems=["Todos"]; PARTS.forEach(function(p){if(systems.indexOf(p.sistema)<0)systems.push(p.sistema);});
+var selectedId="vanos", sysFilter="Todos", build=restoreBuild(), activePrepKey="";var systems=["Todos"]; PARTS.forEach(function(p){if(systems.indexOf(p.sistema)<0)systems.push(p.sistema);});
 var sysChips=document.getElementById('sysChips');
 systems.forEach(function(s){
   var b=document.createElement('button');b.textContent=s;b.setAttribute('aria-pressed',s==="Todos"?"true":"false");
@@ -154,6 +155,7 @@ function renderBuild(){
     box.querySelectorAll('[data-rm]').forEach(function(btn){btn.addEventListener('click',function(){build.splice(parseInt(btn.getAttribute('data-rm'),10),1);renderBuild();});});
     box.querySelectorAll('[data-state]').forEach(function(select){select.addEventListener('change',function(){build[parseInt(select.getAttribute('data-state'),10)].status=select.value;renderBuild();});});
   }
+  renderRepairPrep();
   var totalEstimate=build.reduce(function(total,item){var range=buildItemPriceRange(item);if(!range)return total;return {low:total.low+range[0],high:total.high+range[1],count:total.count+1};},{low:0,high:0,count:0});
   var missingPrices=build.length-totalEstimate.count;
   var diyText=totalEstimate.count?euroFormat.format(totalEstimate.low)+' – '+euroFormat.format(totalEstimate.high)+' aprox. (±25%)':'Sin estimaciones españolas';
@@ -179,6 +181,30 @@ function renderBuild(){
   var saveNotice=document.getElementById('buildSaveState');
   var saved=saveBuildState(buildStorage,catalog.vehicle.id,build);
   if(saveNotice)saveNotice.textContent=saved?"Build guardada en este navegador; no se envía al servidor.":"No se pudo guardar en este navegador. Descarga el resumen antes de salir.";
+}
+function buildItemKey(item){return item.kind+":"+item.id;}
+function renderRepairPrep(){
+  var panel=document.getElementById("repairPrep");
+  if(!panel)return;
+  if(!build.length){panel.hidden=true;panel.innerHTML="";activePrepKey="";return;}
+  var keys=build.map(buildItemKey);
+  if(keys.indexOf(activePrepKey)<0)activePrepKey=keys[0];
+  var current=build.find(function(item){return buildItemKey(item)===activePrepKey;});
+  if(!current){panel.hidden=true;return;}
+  current.repairReadiness=normalizeRepairReadiness(current.repairReadiness);
+  var progress=getRepairReadinessProgress(current.repairReadiness);
+  var options=build.map(function(item){var key=buildItemKey(item);return '<option value="'+escapeHtml(key)+'"'+(key===activePrepKey?' selected':'')+'>'+escapeHtml(item.nombre)+'</option>';}).join('');
+  var checks=REPAIR_READINESS_STEPS.map(function(step){return '<label class="repair-check"><input type="checkbox" data-repair-check="'+step.id+'"'+(current.repairReadiness[step.id]?' checked':'')+'><span>'+escapeHtml(step.label)+'</span></label>';}).join('');
+  panel.hidden=false;
+  panel.innerHTML='<h3 id="repairPrepTitle">Preparar antes de reparar</h3><p class="small">Lista previa para organizar el trabajo. No contiene instrucciones de desmontaje ni confirma compatibilidad.</p><label for="repairPrepItem">Elemento de la build</label><select id="repairPrepItem">'+options+'</select><fieldset class="repair-checklist"><legend>Comprueba antes de empezar</legend>'+checks+'</fieldset><p class="repair-progress" role="status">Comprobaciones marcadas por ti: '+progress.completed+' de '+progress.total+'.</p><p class="data-warning"><strong>No empieces sin un procedimiento de taller aplicable a esta variante.</strong> Las marcas son una nota personal: WebCocheOEM no verifica el VIN, la pieza, la seguridad ni el procedimiento. Si falta información o equipo, consulta a un profesional.</p>';
+  panel.querySelector("#repairPrepItem").addEventListener("change",function(){activePrepKey=this.value;renderRepairPrep();});
+  panel.querySelectorAll("[data-repair-check]").forEach(function(input){input.addEventListener("change",function(){
+    var item=build.find(function(candidate){return buildItemKey(candidate)===activePrepKey;});
+    if(!item)return;
+    item.repairReadiness=normalizeRepairReadiness(item.repairReadiness);
+    item.repairReadiness[input.getAttribute("data-repair-check")]=input.checked;
+    renderBuild();
+  });});
 }
 function escapeHtml(value){return String(value).replace(/[&<>"']/g,function(char){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char];});}
 function buildItemName(reference){
@@ -221,7 +247,7 @@ document.getElementById('dlBuild').addEventListener('click',function(){
   if(!build.length){flashBtn(this,false);return;}
   var lines=["WebCocheOEM — Mi build","BMW Serie 1 (E87) 118i · N46B20B · Pre-LCI (UF31/UF32)","Fecha: "+new Date().toLocaleDateString('es-ES'),""];
   var statusLabels={planned:"planificada",purchased:"comprada",installed:"montada"};
-  build.forEach(function(b){var range=buildItemPriceRange(b);lines.push("- "+b.nombre+" · estado "+(statusLabels[b.status]||"planificada")+" · precio ES "+(range?euroFormat.format(range[0])+"–"+euroFormat.format(range[1])+" aprox. (±25%)":"pendiente")+" · compatibilidad/ITV pendiente");});
+  build.forEach(function(b){var range=buildItemPriceRange(b);var readiness=getRepairReadinessProgress(b.repairReadiness);lines.push("- "+b.nombre+" · estado "+(statusLabels[b.status]||"planificada")+" · precio ES "+(range?euroFormat.format(range[0])+"–"+euroFormat.format(range[1])+" aprox. (±25%)":"pendiente")+" · preparación anotada: "+readiness.completed+"/"+readiness.total+" (no validada por la web) · compatibilidad/ITV pendiente");});
   var totals=build.reduce(function(total,item){var range=buildItemPriceRange(item);return range?{low:total.low+range[0],high:total.high+range[1],count:total.count+1}:total;},{low:0,high:0,count:0});
   lines.push("","Total parcial de recambios España: "+(totals.count?euroFormat.format(totals.low)+"–"+euroFormat.format(totals.high)+" aprox. (±25%)":"pendiente")+".","Las estimaciones no incluyen portes ni mano de obra; la compatibilidad y legalidad deben confirmarse para el VIN/configuración exactos.","La build se guarda en el navegador; no contiene VIN ni matrícula.");
   var blob=new Blob([lines.join("\n")],{type:"text/plain;charset=utf-8"});

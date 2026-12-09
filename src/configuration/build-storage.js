@@ -1,3 +1,5 @@
+import { normalizeRepairReadiness } from "../repairs/readiness.js";
+
 export const BUILD_STORAGE_KEY = "webcocheoem.build.e87.v1";
 export const BUILD_STATUSES = ["planned", "purchased", "installed"];
 
@@ -19,6 +21,7 @@ export function loadBuildState(storage, vehicleId, parts, upgrades) {
         kind: item.kind,
         id: item.id,
         status: BUILD_STATUSES.includes(item.status) ? item.status : "planned",
+        repairReadiness: normalizeRepairReadiness(item.repairReadiness),
       }));
   } catch {
     return [];
@@ -35,6 +38,7 @@ export function saveBuildState(storage, vehicleId, items) {
         kind: item.kind,
         id: item.id,
         status: BUILD_STATUSES.includes(item.status) ? item.status : "planned",
+        repairReadiness: normalizeRepairReadiness(item.repairReadiness),
       })),
     }));
     return true;

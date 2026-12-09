@@ -22,6 +22,7 @@ Se trabaja en fases autónomas y PRs revisables. Codex no espera aprobación pas
 - [x] Primera adaptación móvil.
 - [x] Enlaces de búsqueda de compra por número OEM en AUTODOC y Amazon.
 - [x] Guardar en el navegador la build y su estado, sin VIN ni matrícula.
+- [x] Añadir una lista personal de preparación por elemento de la build; registra checks del usuario, no valida compatibilidad ni sustituye el procedimiento de taller.
 - [x] Mostrar un rango orientativo para la oferta española disponible (±25%).
 - [x] Ocultar cifras y afirmaciones no auditadas; explicar el alcance del GLB y del identificador.
 - [x] Preparar y descargar un resumen de consulta ITV con modificación, documentación disponible y preguntas; no emitir un dictamen.

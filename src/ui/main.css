@@ -127,6 +127,15 @@ input,select{width:100%;background:var(--panel2);border:1px solid var(--line);co
 table.build{width:100%;border-collapse:collapse;font-size:13.5px}
 table.build td,table.build th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left}
 table.build td.n,table.build th.n{text-align:right}
+.repair-prep{margin-top:12px;padding:12px;background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--accent)}
+.repair-prep h3{margin:0 0 4px}
+.repair-prep>label{display:block;margin:10px 0 4px}
+.repair-prep select{width:100%;max-width:560px}
+.repair-checklist{display:grid;gap:8px;margin:10px 0;padding:10px;border:1px solid var(--line)}
+.repair-checklist legend{padding:0 5px;font-size:12px;font-weight:700;color:var(--muted)}
+.repair-check{display:flex;align-items:flex-start;gap:8px;font-size:13px;line-height:1.4}
+.repair-check input{flex:0 0 18px;width:18px;height:18px;min-height:18px;margin:1px 0 0;accent-color:var(--accent)}
+.repair-progress{font-size:13px;font-weight:700;margin:7px 0}
 .alert{padding:8px 10px;border-radius:3px;font-size:13.5px;margin-top:7px}
 .alert.bad{background:var(--red-bg);color:var(--red);font-weight:600}
 .alert.warnb{background:var(--yellow-bg);color:var(--yellow);font-weight:600}
