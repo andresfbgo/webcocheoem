@@ -8,7 +8,7 @@ La app usa Vite, ES Modules, Three.js y Vitest. Incluye una semilla de 11 piezas
 
 El buscador OBD conserva la normalización NFD existente. La validación detecta IDs repetidos, relaciones rotas y referencias incompatibles N52/M54. Las fichas permiten buscar una referencia en AUTODOC y Amazon, pero esos resultados no comprueban el VIN ni proporcionan un precio en vivo.
 
-La búsqueda por VIN/matrícula todavía no está conectada a un proveedor. Las instrucciones, tiempos, pares y dictámenes ITV sin fuente aparecen como pendientes. Los precios se refieren solo a España y pueden mostrarse como rangos orientativos de ±25% sobre una oferta española con fecha; no son cotizaciones en vivo y no confirman compatibilidad. El estado y las fases siguientes están en [ROADMAP.md](ROADMAP.md).
+La búsqueda por VIN/matrícula todavía no está conectada a un proveedor. Las instrucciones, tiempos, pares y dictámenes ITV sin fuente aparecen como pendientes. En ITV se puede preparar un resumen local para consultar una modificación con una estación o un servicio de homologación. No se envía ni guarda VIN/matrícula, y no determina legalidad. Los precios se refieren solo a España y pueden mostrarse como rangos orientativos de ±25% sobre una oferta española con fecha; no son cotizaciones en vivo y no confirman compatibilidad. El estado y las fases siguientes están en [ROADMAP.md](ROADMAP.md).
 
 La build se guarda en el almacenamiento local del navegador elegido, con identificadores de piezas y su estado (planificada, comprada o montada). No se guarda VIN ni matrícula y los datos no se sincronizan entre dispositivos.
 

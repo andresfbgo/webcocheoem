@@ -277,6 +277,69 @@ document.getElementById('idForm').addEventListener('submit',function(e){
   res.textContent="Perfil manual activo: BMW E87 118i Pre-LCI N46B20B, UF31/UF32, 5 puertas. La compatibilidad final de piezas debe confirmarse por VIN en el catálogo BMW.";
 });
 
+/* ============ PREPARAR CONSULTA ITV ============ */
+var itvChangeSelect=document.getElementById('itvChange');
+UPGRADES.forEach(function(upgrade){
+  var option=document.createElement('option');
+  option.value=upgrade.id;
+  option.textContent=upgrade.nombre;
+  itvChangeSelect.insertBefore(option,itvChangeSelect.querySelector('option[value="other"]'));
+});
+var itvDraftValue="";
+document.getElementById('itvQueryForm').addEventListener('submit',function(e){
+  e.preventDefault();
+  var selected=itvChangeSelect.value;
+  var upgrade=selected!=="other"?upById(selected):null;
+  var changeName=upgrade?upgrade.nombre:"Otra modificación";
+  var brand=document.getElementById('itvBrand').value.trim();
+  var reference=document.getElementById('itvReference').value.trim();
+  var description=document.getElementById('itvDescription').value.trim();
+  var docs=Array.from(document.querySelectorAll('input[name="itvDocs"]:checked')).map(function(input){return input.value;});
+  var lines=[
+    "CONSULTA PREVIA SOBRE UNA MODIFICACIÓN — WebCocheOEM",
+    "Vehículo indicado: BMW Serie 1 E87 118i Pre-LCI · N46B20B · UF31/UF32 · 5 puertas",
+    "Identificación manual: confirmar variante y aplicación por VIN con la estación ITV o el servicio consultado.",
+    "",
+    "Cambio: "+changeName,
+    "Marca: "+(brand||"no indicada"),
+    "Referencia/modelo: "+(reference||"no indicado"),
+    "Descripción del cambio respecto al vehículo de serie:",
+    description,
+    "",
+    "Documentación disponible: "+(docs.length?docs.join("; "):"no indicada"),
+    "",
+    "Preguntas para la estación ITV o el servicio de homologación:",
+    "1. ¿Este cambio concreto se considera reforma para esta variante y qué código del Manual de Reformas se aplica?",
+    "2. ¿Qué documentación, certificados y agentes intervinientes exige este caso?",
+    "3. ¿Se necesita proyecto, informe de conformidad, certificado de taller u otra documentación?",
+    "4. ¿Cuándo debe inspeccionarse y qué anotación, si alguna, corresponde en la documentación del vehículo?",
+    "",
+    "Fuentes oficiales para comprobar la versión vigente:",
+    "Manual de Reformas: https://industria.gob.es/Calidad-Industrial/vehiculos/Paginas/homologacion-vehiculos.aspx",
+    "Procedimiento ITV: https://industria.gob.es/Calidad-Industrial/vehiculos/Paginas/inspeccion-tecnica-vehiculos.aspx",
+    "",
+    "Este resumen organiza una consulta; no es un dictamen de legalidad ni sustituye la confirmación de la variante, el componente y la documentación aplicable."
+  ];
+  itvDraftValue=lines.join("\n");
+  document.getElementById('itvDraftText').textContent=itvDraftValue;
+  document.getElementById('itvDraft').hidden=false;
+  document.getElementById('itvDraftStatus').textContent="Se generó en este navegador; no se ha enviado ni guardado en un servidor.";
+});
+document.getElementById('copyItvDraft').addEventListener('click',function(){
+  var status=document.getElementById('itvDraftStatus');
+  if(!itvDraftValue)return;
+  if(!navigator.clipboard||!navigator.clipboard.writeText){status.textContent="No se pudo usar el portapapeles. Puedes seleccionar el texto o descargar el resumen.";return;}
+  navigator.clipboard.writeText(itvDraftValue).then(function(){status.textContent="Resumen copiado al portapapeles.";}).catch(function(){status.textContent="No se pudo copiar. Puedes seleccionar el texto o descargar el resumen.";});
+});
+document.getElementById('downloadItvDraft').addEventListener('click',function(){
+  if(!itvDraftValue)return;
+  var blob=new Blob([itvDraftValue],{type:"text/plain;charset=utf-8"});
+  var url=URL.createObjectURL(blob);
+  var link=document.createElement('a');link.href=url;link.download="consulta-itv-webcocheoem-e87.txt";document.body.appendChild(link);link.click();link.remove();
+  setTimeout(function(){URL.revokeObjectURL(url);},2000);
+  document.getElementById('itvDraftStatus').textContent="Resumen descargado en este dispositivo.";
+});
+
 /* ============ SELECCIÓN + 3D (hooks definidos tras init) ============ */
 var focusPin=null;
 function selectPart(id,focus){selectedId=id;renderList();renderDetail();if(focus&&focusPin)focusPin(id);if(focus&&window.innerWidth<=720){var dh=document.getElementById('detH');if(dh)dh.scrollIntoView({behavior:'smooth',block:'start'});}}

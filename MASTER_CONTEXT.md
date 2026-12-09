@@ -8,7 +8,7 @@ Vehículo inicial: BMW Serie 1 E87 118i Pre-LCI, motor N46B20B, UF31/UF32, 5 pue
 
 WebCocheOEM será una guía que identifica el vehículo, encuentra piezas, explica compatibilidad, compara compras y acompaña reparaciones con pasos y vistas 3D. La primera versión cubre únicamente el E87 118i Pre-LCI. Cada dato de precio, OEM, compatibilidad, reparación y legalidad debe quedar ligado a una fuente y al alcance de variante que esa fuente respalda.
 
-La app actual es una base modular en Vite/ES Modules. Tiene catálogo semilla de 11 piezas y 6 modificaciones, búsqueda OBD, build y modelo GLB. El modelo es una carrocería LCI de BeamNG y sirve solo para orientación visual; no muestra piezas internas ni puntos seguros de trabajo.
+La app actual es una base modular en Vite/ES Modules. Tiene catálogo semilla de 11 piezas y 6 modificaciones, búsqueda OBD, build y modelo GLB. El modelo es una carrocería LCI de BeamNG y sirve solo para orientación visual; no muestra piezas internas ni puntos seguros de trabajo. El flujo ITV puede generar un resumen local para preguntar por una modificación, sin emitir dictamen ni enviar datos a terceros.
 
 La selección de la build se conserva en el navegador local junto al estado de cada pieza (planificada, comprada o montada). No guarda VIN ni matrícula ni sincroniza esos datos.
 

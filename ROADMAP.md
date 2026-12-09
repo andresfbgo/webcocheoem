@@ -24,6 +24,7 @@ Se trabaja en fases autónomas y PRs revisables. Codex no espera aprobación pas
 - [x] Guardar en el navegador la build y su estado, sin VIN ni matrícula.
 - [x] Mostrar un rango orientativo para la oferta española disponible (±25%).
 - [x] Ocultar cifras y afirmaciones no auditadas; explicar el alcance del GLB y del identificador.
+- [x] Preparar y descargar un resumen de consulta ITV con modificación, documentación disponible y preguntas; no emitir un dictamen.
 - [x] Verificación visual a 360×800, 720×900 y 1280×800.
 
 ## Fase 1 — Auditoría de datos del E87
@@ -82,6 +83,8 @@ La semilla vincula fuentes de aplicación para VANOS 11367560462, termostato 115
 
 - Cada modificación debe enlazar el código/ficha aplicable del Manual de Reformas vigente y la documentación del componente.
 - Considerar la versión actual del Manual de Reformas (Rev. 7 Corr. 2, aplicable desde febrero de 2026) y el Manual de Procedimiento ITV v7.9 (aplicable desde enero de 2026).
+- Comprobación oficial 2026-12-10: las páginas del Ministerio siguen listando esas revisiones; el resumen descargable enlaza las páginas oficiales para confirmar cambios posteriores.
+- La interfaz permite preparar un resumen de consulta con marca, referencia, descripción y documentos disponibles; se copia/descarga en el navegador y no se remite a terceros.
 - La salida debe ser “documentación encontrada / pendiente de confirmar con ITV”, no una promesa universal de aprobar o rechazar.
 - Costes de homologación solo después de disponer de cotizaciones y alcance.
 

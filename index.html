@@ -120,6 +120,52 @@
     <h3>Antes de pedir cita o montar la reforma</h3>
     <ol class="next-steps"><li><strong>Define el cambio</strong><span>Anota pieza, marca, referencia y qué modifica respecto al coche de serie.</span></li><li><strong>Reúne la documentación</strong><span>Pide al fabricante o vendedor la ficha y certificados que correspondan a ese componente.</span></li><li><strong>Consulta tu caso</strong><span>Envía la descripción exacta a una estación ITV o ingeniería y confirma qué documentación te pedirán.</span></li></ol>
     <p><a href="https://industria.gob.es/Calidad-Industrial/vehiculos/Paginas/homologacion-vehiculos.aspx" target="_blank" rel="noopener noreferrer">Manual oficial de Reformas de Vehículos (incluye Rev. 7, Corr. 2)</a> · <a href="https://industria.gob.es/Calidad-Industrial/vehiculos/Paginas/inspeccion-tecnica-vehiculos.aspx" target="_blank" rel="noopener noreferrer">Manual de procedimiento de inspección ITV (versión 7.9)</a></p>
+
+    <div class="itv-assistant" aria-labelledby="itvAssistantH">
+      <h3 id="itvAssistantH">Prepara una consulta para ITV</h3>
+      <p class="small">Completa la información del componente y descarga o copia un resumen para la estación ITV o un servicio de homologación. La web no lo envía a nadie ni decide si el cambio es legal.</p>
+      <form id="itvQueryForm">
+        <div class="itv-form-grid">
+          <div>
+            <label for="itvChange">Cambio que quieres consultar</label>
+            <select id="itvChange" required>
+              <option value="">Elige una modificación</option>
+              <option value="other">Otra modificación</option>
+            </select>
+          </div>
+          <div>
+            <label for="itvBrand">Marca del componente, si la conoces</label>
+            <input id="itvBrand" autocomplete="off" maxlength="100" placeholder="Ej. fabricante o marca">
+          </div>
+          <div>
+            <label for="itvReference">Referencia o modelo, si lo conoces</label>
+            <input id="itvReference" autocomplete="off" maxlength="100" placeholder="Código del producto">
+          </div>
+          <div class="itv-form-wide">
+            <label for="itvDescription">¿Qué cambia respecto al coche de serie?</label>
+            <textarea id="itvDescription" rows="3" maxlength="1200" required placeholder="Describe el componente y qué parte del vehículo modifica."></textarea>
+          </div>
+        </div>
+        <fieldset class="itv-docs">
+          <legend>Documentación que ya tienes (opcional)</legend>
+          <label><input type="checkbox" name="itvDocs" value="Ficha técnica o instrucciones del componente"> Ficha técnica o instrucciones del componente</label>
+          <label><input type="checkbox" name="itvDocs" value="Certificado de conformidad u homologación del componente"> Certificado de conformidad u homologación del componente</label>
+          <label><input type="checkbox" name="itvDocs" value="Presupuesto o documentación del taller"> Presupuesto o documentación del taller</label>
+          <label><input type="checkbox" name="itvDocs" value="Aún no tengo documentación"> Aún no tengo documentación</label>
+        </fieldset>
+        <p class="small">No todas las modificaciones requieren los mismos documentos. Indica solo lo que tienes; no incluyas VIN, matrícula ni datos personales.</p>
+        <button class="btn btn-accent" type="submit">Preparar resumen de consulta</button>
+      </form>
+      <div id="itvDraft" class="itv-draft" hidden>
+        <h4>Resumen listo</h4>
+        <pre id="itvDraftText"></pre>
+        <div class="detail-actions">
+          <button class="btn-ghost" id="copyItvDraft" type="button">Copiar texto</button>
+          <button class="btn-ghost" id="downloadItvDraft" type="button">Descargar resumen</button>
+        </div>
+        <p id="itvDraftStatus" class="small" role="status" aria-live="polite"></p>
+      </div>
+    </div>
   </section>
 
   <!-- VISOR 3D: orientación visual; no guía de reparación -->

@@ -46,6 +46,7 @@ La app conserva 11 piezas y 6 modificaciones del catálogo semilla. Ajv valida l
 - Las cifras heredadas sin fuente siguen ocultas: la build marca precios no cubiertos como pendientes. Los rangos comerciales se basan en ofertas españolas fechadas; pares, tiempos, rendimientos y juicios ITV todavía no se publican como hechos verificados.
 - La build muestra “compatibilidad sin evaluar” mientras no existan reglas con fuentes para esta configuración.
 - La build y el estado de cada elemento (planificado, comprado o montado) se guardan en el navegador local. No se guarda VIN/matrícula ni se sincroniza con otros dispositivos.
+- La sección ITV permite preparar, copiar o descargar un resumen local para consultar una modificación. Incluye la descripción del cambio, marca/referencia y documentos disponibles; plantea preguntas sin resolver la legalidad automáticamente.
 - La comprobación visual en 360×800, 720×900 y 1280×800 pasó sin desbordamiento horizontal; el formulario se apila en móvil y los controles principales alcanzan 44 px.
 
 ## Modelo 3D y alcance
