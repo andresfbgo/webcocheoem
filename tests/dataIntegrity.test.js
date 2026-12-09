@@ -44,6 +44,46 @@ describe("catálogo E87 N46B20B", () => {
     expect(findCatalogInvariantViolations(catalog)).toEqual([]);
   });
 
+  it("rechaza una regla de compatibilidad sin fuente trazable", () => {
+    const invalid = structuredClone(catalog);
+    invalid.compatibilityRules.push({
+      id: "filtro-incompatible",
+      vehicleId: invalid.vehicle.id,
+      type: "incompatible",
+      items: [{ kind: "pieza", id: "filtro" }, { kind: "upgrade", id: "up-conico" }],
+      explanation: "Regla de prueba sin respaldo.",
+      recommendation: { action: "remove", target: { kind: "pieza", id: "filtro" }, text: "Quitar la pieza." },
+      sources: [],
+    });
+    expect(validateCatalog(invalid)).toBe(false);
+    expect(findCatalogInvariantViolations(invalid).some((error) => error.includes("fuente"))).toBe(true);
+  });
+
+  it("acepta una regla declarativa completa con fuente, variante y sustitución existente", () => {
+    const valid = structuredClone(catalog);
+    valid.compatibilityRules.push({
+      id: "regla-sintetica-de-prueba",
+      vehicleId: valid.vehicle.id,
+      type: "replaces",
+      items: [{ kind: "pieza", id: "filtro" }, { kind: "upgrade", id: "up-conico" }],
+      explanation: "Regla sintética usada solo para probar el esquema.",
+      recommendation: {
+        action: "replace",
+        target: { kind: "pieza", id: "filtro" },
+        replacement: { kind: "pieza", id: "caja" },
+        text: "Sustituir el elemento seleccionado.",
+      },
+      sources: [{
+        label: "Fuente sintética de prueba",
+        url: "https://example.invalid/compatibility",
+        checkedAt: "2026-12-09",
+        supports: ["compatibility"],
+      }],
+    });
+    expect(validateCatalog(valid)).toBe(true);
+    expect(findCatalogInvariantViolations(valid)).toEqual([]);
+  });
+
   it("detecta IDs duplicados, referencias colgantes y descripción ausente", () => {
     const broken = structuredClone(catalog);
     broken.parts[1].id = broken.parts[0].id;

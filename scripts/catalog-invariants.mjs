@@ -4,6 +4,7 @@ export function findCatalogInvariantViolations(catalog) {
   const errors = [];
   const parts = Array.isArray(catalog?.parts) ? catalog.parts : [];
   const upgrades = Array.isArray(catalog?.upgrades) ? catalog.upgrades : [];
+  const rules = Array.isArray(catalog?.compatibilityRules) ? catalog.compatibilityRules : [];
   const partIds = new Set();
 
   for (const part of parts) {
@@ -30,6 +31,33 @@ export function findCatalogInvariantViolations(catalog) {
       }
     } else if (!partIds.has(upgrade.pieza)) {
       errors.push("Mejora " + upgrade.id + " apunta a pieza inexistente: " + upgrade.pieza);
+    }
+  }
+
+  const ruleIds = new Set();
+  for (const rule of rules) {
+    if (ruleIds.has(rule.id)) errors.push("ID de regla de compatibilidad duplicado: " + rule.id);
+    ruleIds.add(rule.id);
+    if (rule.vehicleId !== catalog?.vehicle?.id) errors.push("Regla " + rule.id + " apunta a un vehículo distinto del catálogo.");
+    const itemKeys = new Set();
+    for (const item of rule.items || []) {
+      const knownIds = item.kind === "pieza" ? partIds : item.kind === "upgrade" ? upgradeIds : new Set();
+      const key = item.kind + ":" + item.id;
+      if (itemKeys.has(key)) errors.push("Regla " + rule.id + " repite el elemento " + key + ".");
+      itemKeys.add(key);
+      if (!knownIds.has(item.id)) errors.push("Regla " + rule.id + " apunta a un elemento inexistente: " + key + ".");
+    }
+    const target = rule.recommendation?.target;
+    if (!target || !itemKeys.has(target.kind + ":" + target.id)) {
+      errors.push("La recomendación de " + rule.id + " debe actuar sobre uno de sus elementos.");
+    }
+    const replacement = rule.recommendation?.replacement;
+    if (replacement) {
+      const knownIds = replacement.kind === "pieza" ? partIds : replacement.kind === "upgrade" ? upgradeIds : new Set();
+      if (!knownIds.has(replacement.id)) errors.push("Regla " + rule.id + " recomienda un elemento inexistente.");
+    }
+    if (!Array.isArray(rule.sources) || !rule.sources.some((source) => source.supports?.includes("compatibility"))) {
+      errors.push("Regla " + rule.id + " necesita una fuente que respalde la compatibilidad.");
     }
   }
 

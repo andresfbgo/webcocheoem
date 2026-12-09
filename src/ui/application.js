@@ -5,6 +5,7 @@ import { createModelLoader } from "../core3d/model-loader.js";
 import { searchObdCatalog } from "../search/obd-search.js";
 import { normalizeObdText } from "../search/normalize.js";
 import { buildRetailerSearchLinks } from "../commerce/retailer-search.js";
+import { evaluateBuildRules } from "../configuration/evaluate-rules.js";
 
 export function startApplication(catalog) {
   "use strict";
@@ -112,13 +113,7 @@ function flashBtn(btn,added){
   setTimeout(function(){btn.textContent=old;},1400);
 }
 function compatAlerts(){
-  var ids=build.map(function(b){return b.id;});var out=[];
-  if(ids.indexOf("up-panel")>=0&&ids.indexOf("up-conico")>=0)out.push({t:"warnb",m:"La semilla trata el filtro panel y el cónico como alternativas de admisión. Confirma la referencia y el montaje del kit antes de elegir; esta regla aún no tiene fuente vinculada."});
-  if(ids.indexOf("up-roscada")>=0&&ids.indexOf("amortiguador")>=0)out.push({t:"warnb",m:"Posible doble conteo: la suspensión roscada podría sustituir el amortiguador de serie. Confirma el alcance del kit y quita de la build la pieza sustituida."});
-  if(ids.indexOf("up-escape")>=0&&ids.indexOf("up-stage1")>=0)out.push({t:"warnb",m:"La combinación de escape y reprogramación necesita revisión de emisiones, compatibilidad y homologación. La semilla no aporta mediciones ni dictamen aplicable."});
-  if(ids.indexOf("up-frenos")>=0&&ids.indexOf("disco")>=0)out.push({t:"warnb",m:"Posible doble conteo: el upgrade de frenos y el disco de serie podrían ocupar el mismo conjunto. Confirma qué piezas incluye el kit antes de cerrar la build."});
-  if(ids.indexOf("up-conico")>=0&&ids.indexOf("caja")>=0)out.push({t:"warnb",m:"La semilla plantea el filtro cónico y la caja original como alternativas. Confirma el kit; si reemplaza la caja, quita la caja original de la build."});
-  return out;
+  return evaluateBuildRules(catalog.compatibilityRules,build,catalog.vehicle.id);
 }
 function worstItv(){return "REVISAR";}
 function renderBuild(){
@@ -137,7 +132,42 @@ function renderBuild(){
   hl.textContent=build.length?"Confirma cada modificación con el Manual de Reformas vigente y una estación ITV. No hay costes de homologación verificados para estos elementos.":"";
   var alerts=compatAlerts();
   var cb=document.getElementById('compatBox');
-  cb.innerHTML=alerts.length?alerts.map(function(a){return '<div class="alert '+a.t+'">'+a.m+'</div>';}).join(''):(build.length?'<div class="alert warnb">No hay una regla de conflicto registrada para esta combinación; eso no confirma compatibilidad por VIN ni montaje.</div>':'');
+  cb.innerHTML=alerts.length?alerts.map(function(rule){
+    var rec=rule.recommendation;
+    var replacement=rec.replacement;
+    var targetName=buildItemName(rec.target);
+    var replacementName=replacement?buildItemName(replacement):"";
+    var action=rec.action==="remove"||rec.action==="replace"?'<button class="btn-ghost" data-rule-action="'+escapeHtml(rule.id)+'">'+(rec.action==="remove"?"Quitar "+escapeHtml(targetName):"Sustituir "+escapeHtml(targetName)+" por "+escapeHtml(replacementName))+'</button>':'';
+    var sources=rule.sources.map(function(source){return '<li><a href="'+escapeHtml(source.url)+'" target="_blank" rel="noopener noreferrer">'+escapeHtml(source.label)+'</a> · consultada '+escapeHtml(source.checkedAt)+'</li>';}).join('');
+    var typeLabel={incompatible:"Incompatibilidad",replaces:"Sustitución",requires:"Requisito",alternative:"Alternativa"}[rule.type]||"Regla";
+    return '<div class="alert warnb"><strong>'+typeLabel+'</strong><p>'+escapeHtml(rule.explanation)+'</p><p><strong>Recomendación:</strong> '+escapeHtml(rec.text)+(replacementName?' <span>Elemento propuesto: '+escapeHtml(replacementName)+'.</span>':'')+'</p>'+action+'<ul class="source-list">'+sources+'</ul></div>';
+  }).join(''):(build.length?'<div class="alert warnb">Compatibilidad sin evaluar: no hay reglas con fuente para esta combinación. Confirma el ajuste por VIN antes de comprar o montar.</div>':'');
+  cb.querySelectorAll('[data-rule-action]').forEach(function(btn){btn.addEventListener('click',function(){applyCompatibilityRule(btn.getAttribute('data-rule-action'));});});
+}
+function escapeHtml(value){return String(value).replace(/[&<>"']/g,function(char){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char];});}
+function buildItemName(reference){
+  var source=reference.kind==="pieza"?partById(reference.id):upById(reference.id);
+  return source?source.nombre:"elemento no disponible";
+}
+function buildItemFromReference(reference){
+  if(reference.kind==="pieza"){
+    var part=partById(reference.id);
+    return part?{kind:"pieza",id:part.id,nombre:part.nombre+" (serie)",precio:null,manoObra:null,itv:"REVISAR"}:null;
+  }
+  var upgrade=upById(reference.id);
+  return upgrade?{kind:"upgrade",id:upgrade.id,nombre:upgrade.nombre,precio:null,manoObra:null,itv:"REVISAR",homo:null}:null;
+}
+function applyCompatibilityRule(ruleId){
+  var rule=(catalog.compatibilityRules||[]).find(function(candidate){return candidate.id===ruleId;});
+  if(!rule)return;
+  var target=rule.recommendation.target;
+  if(!build.some(function(item){return item.kind===target.kind&&item.id===target.id;}))return;
+  build=build.filter(function(item){return !(item.kind===target.kind&&item.id===target.id);});
+  if(rule.recommendation.action==="replace"&&rule.recommendation.replacement){
+    var replacement=buildItemFromReference(rule.recommendation.replacement);
+    if(replacement&&!build.some(function(item){return item.kind===replacement.kind&&item.id===replacement.id;}))build.push(replacement);
+  }
+  renderBuild();
 }
 document.getElementById('clearBuild').addEventListener('click',function(){build=[];renderBuild();});
 document.getElementById('dlBuild').addEventListener('click',function(){

@@ -47,6 +47,7 @@ La semilla vincula fuentes de aplicación para VANOS 11367560462, termostato 115
 ## Fase 4 — Compatibilidad y configuración
 
 - Mover relaciones a reglas declarativas que nombren piezas/variantes y guarden fuente, fecha y tipo de relación.
+- El evaluador y la validación del esquema están preparados; el catálogo no contiene reglas verificadas todavía, así que las builds se muestran como “sin evaluar”.
 - Distinguir incompatible, reemplaza, requiere, alternativa y pendiente de confirmar.
 - Proponer qué quitar o sustituir, explicar por qué y mostrar el enlace a la evidencia. No eliminar automáticamente elementos elegidos por el usuario.
 - Si no hay regla, decir “sin evaluación”; nunca interpretar ausencia de alerta como compatibilidad confirmada.

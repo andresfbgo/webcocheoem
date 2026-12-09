@@ -1,5 +1,6 @@
 {
   "schemaVersion": 1,
+  "compatibilityRules": [],
   "vehicle": {
     "id": "bmw-e87-118i-pre-lci",
     "make": "BMW",
