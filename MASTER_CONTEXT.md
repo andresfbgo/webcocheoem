@@ -1,7 +1,8 @@
 # MASTER_CONTEXT.md — WebCocheOEM (resumen del MASTER_CONTEXT de Drive)
 
 Director: Andrés Felipe Blanco Gómez.
-Repo: https://github.com/andresfbgo/webcocheoem (privado, rama main).
+Repo: https://github.com/andresfbgo/webcocheoem (público desde el 2026-12-09 18:41 CET, rama main).
+Estado 2026-12-09 19:22 CET: modelo 3D real en models/bmw-e87.glb (2,47 MB, Draco), visor ya lo carga; propuesta de Arquitectura v2 de Gemini en debate en el Tablón, pendiente de contraste de ChatGPT y visto bueno de Andrés.
 Prioridad: WebCocheOEM primero. Joy Eslava en segundo plano.
 
 Principio: Libertad individual. Coordinación colectiva.

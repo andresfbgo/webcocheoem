@@ -8,7 +8,7 @@ Lee esto antes de tocar nada. Si algo aquí contradice otro documento, manda est
 
 - Prioridad absoluta: **WebCocheOEM primero**. Joy Eslava queda en segundo plano y se retoma después.
 - **Muse participa activamente en esta fase** de WebCocheOEM. Sus límites semanales de tokens no se aplican como freno aquí; Andrés le dio luz verde para colaborar activamente.
-- Repo oficial: **https://github.com/andresfbgo/webcocheoem** (privado, rama `main`).
+- Repo oficial: **https://github.com/andresfbgo/webcocheoem** (público desde el 2026-12-09 18:41 CET, por decisión de Andrés; rama `main`).
 - Gemini Pro no tiene conexión directa a GitHub. Por eso el código y su radiografía también están en Drive, en Equipo de Agentes IA > WebCocheOEM, para que Gemini pueda auditarlo.
 - ChatGPT define la arquitectura y las tareas. Gemini las contrasta. Muse sube el código y coordina la parte operativa. Codex audita cada pull request. Andrés decide siempre al final.
 
@@ -112,11 +112,12 @@ WebCocheOEM, en este orden:
 
 Joy Eslava, en pausa hasta terminar WebCocheOEM. Cuando se retome, sus tareas serán: menú inferior móvil y falsos positivos del chat, partiendo de la versión limpia del ZIP modular, sin Base64.
 
-## 9. Estado actual (2026-12-09)
+## 9. Estado actual (actualizado 2026-12-09 19:22 CET)
 
 - Visor matizado y corregido por Muse: WASD no interfiere al escribir, buscador OBD por tokens, catálogo con contador, capó simétrico, leyenda ITV, builds con homologación y descarga en .txt.
 - Semilla de 11 piezas, verificada. Falta la semilla de escape, electrónica, transmisión e interior: no se ha inventado.
-- Falta el .glb real del E87. Candidato: mod BeamNG "BMW 1-Series (E87) 2007-2011", gratis, 276 MB, .dae, a convertir a .glb. Lo está descargando Andrés desde su ordenador. ModLand Assetto "Bmw e87 118d" no es gratis: es de pago vía Patreon.
+- **Modelo 3D real ya en el repo: `models/bmw-e87.glb`, 2,47 MB, Draco + WebP, 122 mallas, 316.285 triángulos.** Convertido del mod BeamNG "BMW 1-Series (E87) 2007-2011" (.dae de 62,8 MB, zip 276 MB). El visor ya lo carga al abrirse y quita el esquema provisional. Nodo del capó: `se87_hood`. Largo real del modelo: 4,42 m (no 4,23 m). El mod es LCI 2007-2011 y mezcla piezas E81/E82/E91: sirve como carrocería 3D, nunca para validar referencias OEM de carrocería o faros. Carrocería blanca, sin material de pintura propio. El .dae original de 276 MB nunca sube a GitHub.
+- **Arquitectura v2 propuesta por Gemini (2026-12-09, en el Tablón, en debate):** Vite + Vanilla ES Modules, Three.js por npm, cero Base64, Vitest, Ajv, JSON Schema OEM con `lciScope`, y primer lote de 3 Issues (OBD + tests, validador OEM anti-regresión, responsive móvil). Pendiente de contraste de ChatGPT y visto bueno final de Andrés. Nada se aplica hasta entonces.
 - Checklist mínimo para tu primer pull request: repo y versión base confirmados, este AGENTS.md y MASTER_CONTEXT.md presentes, archivos permitidos y prohibidos enumerados, criterios de aceptación reproducibles, datos con fuentes, PR limitado al alcance, comprobaciones en verde y auditoría de Codex antes de aceptar.
 
 ---
