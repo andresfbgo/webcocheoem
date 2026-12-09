@@ -317,7 +317,8 @@
                     "currency": { "const": "EUR" },
                     "market": { "const": "ES" },
                     "productType": { "type": "string", "enum": ["genuine-bmw", "oe-equivalent", "aftermarket"] },
-                    "vatIncluded": { "type": "boolean" }
+                    "vatIncluded": { "type": "boolean" },
+                    "basis": { "type": "string", "enum": ["exact-product", "comparable-product"] }
                   }
                 }
               },
@@ -412,4 +413,3 @@
     }
   }
 }
-

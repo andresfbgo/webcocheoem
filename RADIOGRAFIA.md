@@ -41,9 +41,9 @@ La app conserva 11 piezas y 6 modificaciones del catálogo semilla. Ajv valida l
 - El buscador OBD se extrajo a una función pura y conserva la normalización NFD existente.
 - El perfil del vehículo es manual y único. La UI no solicita VIN/matrícula mientras no haya un proveedor autorizado.
 - Las fichas pueden abrir búsquedas actuales por referencia OEM en AUTODOC y Amazon. No hay precios en vivo, afiliación ni garantía de compatibilidad.
-- Cuatro fichas tienen fuentes de referencia/aplicación. El filtro original BMW 13717532754 incluye una observación de 29,50 € IVA incluido en una tienda española; la interfaz la presenta como rango estimado ±25% (22,13–36,88 €), sin confirmar portes ni ajuste por VIN.
+- Cuatro fichas tienen fuentes de referencia/aplicación. Hay observaciones españolas para los filtros BMW/Febi, VANOS, brida, termostato y servomotor Valvetronic; la interfaz muestra cada una como rango ±25% y etiqueta genuino BMW o aftermarket. Los filtros BMC y CARMOTION son referencias comparables, no pruebas de compatibilidad exacta (el CARMOTION no es Sparco).
 - El catálogo y el esquema limitan las observaciones de precio a España (ES) y euros (EUR). Otras propuestas indican precio pendiente hasta localizar una referencia española comparable.
-- Las cifras heredadas sin fuente siguen ocultas: la build marca precios no cubiertos como pendientes. El rango español disponible corresponde al filtro; pares, tiempos, rendimientos y juicios ITV todavía no se publican como hechos verificados.
+- Las cifras heredadas sin fuente siguen ocultas: la build marca precios no cubiertos como pendientes. Los rangos comerciales se basan en ofertas españolas fechadas; pares, tiempos, rendimientos y juicios ITV todavía no se publican como hechos verificados.
 - La build muestra “compatibilidad sin evaluar” mientras no existan reglas con fuentes para esta configuración.
 - La build y el estado de cada elemento (planificado, comprado o montado) se guardan en el navegador local. No se guarda VIN/matrícula ni se sincroniza con otros dispositivos.
 - La comprobación visual en 360×800, 720×900 y 1280×800 pasó sin desbordamiento horizontal; el formulario se apila en móvil y los controles principales alcanzan 44 px.

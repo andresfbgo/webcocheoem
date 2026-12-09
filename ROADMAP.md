@@ -37,7 +37,7 @@ Recorrer cada ficha, una afirmación por vez:
 5. No copiar información de precios/datos de producto de proveedores sin licencia que lo permita.
 6. Mantener como pendiente pares, herramientas, tiempos y procedimientos hasta localizar manual de taller BMW aplicable.
 
-La semilla vincula fuentes de aplicación para VANOS 11367560462, termostato 11537510959, brida trasera 11537583666 y servomotor Valvetronic 11377548387. Se retiraron los precios británicos. Para el filtro original BMW 13717532754, una tienda española muestra 29,50 € con IVA incluido (consulta 2026-12-09); la app usa esa observación como rango orientativo de 22,13–36,88 € (±25%). Los portes y el ajuste exacto por VIN no están confirmados.
+La semilla vincula fuentes de aplicación para VANOS 11367560462, termostato 11537510959, brida trasera 11537583666 y servomotor Valvetronic 11377548387. Se retiraron los precios británicos. Las ofertas españolas consultadas el 2026-12-09 incluyen filtro genuino BMW 13717532754 (29,50 €) y Febi aftermarket (10,99 €), VANOS Gates (58,68 €), brida BMW genuina (28,34 €) y aftermarket (8,76 €), termostato Meat&Doria (50,90 €) y Valvetronic NTY (102,09 €). Cada oferta se muestra como un rango orientativo de ±25%. Para modificaciones de admisión se añaden referencias comparables BMC y CARMOTION; esta última no es Sparco y no confirma ajuste exacto por VIN. Los portes no están confirmados en todas las ofertas.
 
 ## Fase 2 — Identificación del vehículo
 
@@ -95,7 +95,15 @@ La semilla vincula fuentes de aplicación para VANOS 11367560462, termostato 115
 ## Fuentes de referencia consultadas
 
 - [BMW Group Shop UK: VANOS 11367560462 y aplicaciones UF31/UF32](https://shop.bmw.co.uk/product/genuine-cylinder-head-solenoid-valve-solv-11-36-7-560-462)
+- [EMI Auto: filtro 13717532754 y aplicación UF31/N46](https://www.emiauto.eu/en/fuel-system-injection/4521-genuine-bmw-air-filter-element-13717532754.html)
 - [eStore Central: catálogo E87 118i N46 5 puertas](https://www.estore-central.com/bmw-parts-catalog/E87-118i-N46/5-doors/Engine/Cylinder-Head-Attached-Parts/)
+- [AUTODOC España: filtro de aire E87 118i N46 B20 B y oferta Febi](https://www.autodoc.es/repuestos/filtros/bmw/1er-reihe/1-e87/58186-118-i)
+- [Recambioscoches.es: VANOS 11367560462 y equivalentes Gates](https://www.recambioscoches.es/oen/11367560462)
+- [Avtopro España: precios y equivalentes de la brida 11537583666](https://avtopro.es/repuesto-11537583666-BMW-633/)
+- [Avtopro España: precios y equivalentes del termostato 11537510959](https://avtopro.es/repuesto-11537510959-BMW-648/)
+- [Avtopro España: precios y equivalentes del servomotor 11377548387](https://avtopro.es/repuesto-11377548387-BMW-119/)
+- [STR Performance: filtro deportivo BMC 677/08](https://strperformance.com/es/serie-1/14691-bmc-677-08-filtros-de-aire-deportivos-para-bmw-serie-1-e81-e82-e87-e88-116i-118i-120i-8055732590154.html)
+- [AUTODOC España: sistema deportivo comparable CARMOTION 86010 para E87 118i](https://www.autodoc.es/repuestos/filtro-de-aire-deportivo-15046/bmw/1er-reihe/1-e87/58186-118-i)
 - [RealOEM: catálogo BMW, número de bastidor de los últimos 7 dígitos](https://www.realoem.com/bmw/en/select)
 - [TecAlliance Vehicle Identification Service](https://vehicle-identification.tecalliance.services/documentation/introduction)
 - [TecAlliance: notas sobre VIN y varias versiones coincidentes](https://vehicle-identification.tecalliance.services/documentation/news)

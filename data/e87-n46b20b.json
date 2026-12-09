@@ -63,6 +63,19 @@
           "url": "https://shop.bmw.co.uk/product/genuine-cylinder-head-solenoid-valve-solv-11-36-7-560-462",
           "checkedAt": "2026-12-09",
           "supports": ["reference", "vehicle-fitment"]
+        },
+        {
+          "label": "Recambioscoches.es: GATES VVS172 con referencia 11367560462, 58,68 € IVA incluido; portes no incluidos",
+          "url": "https://www.recambioscoches.es/oen/11367560462",
+          "checkedAt": "2026-12-09",
+          "supports": ["reference", "price"],
+          "price": {
+            "amount": 58.68,
+            "currency": "EUR",
+            "market": "ES",
+            "productType": "aftermarket",
+            "vatIncluded": true
+          }
         }
       ],
       "pin": [
@@ -109,6 +122,32 @@
           "url": "https://www.estore-central.com/bmw-parts-catalog/E87-118i-N46/5-doors/Engine/Cylinder-Head-Attached-Parts/",
           "checkedAt": "2026-12-09",
           "supports": ["reference", "vehicle-fitment"]
+        },
+        {
+          "label": "Avtopro España: pieza original BMW 11537583666, 28,34 € IVA incluido",
+          "url": "https://avtopro.es/repuesto-11537583666-BMW-633/",
+          "checkedAt": "2026-12-09",
+          "supports": ["reference", "price"],
+          "price": {
+            "amount": 28.34,
+            "currency": "EUR",
+            "market": "ES",
+            "productType": "genuine-bmw",
+            "vatIncluded": true
+          }
+        },
+        {
+          "label": "Avtopro España: Metalcaucho 03910, equivalente OE 11537583666, 8,76 € IVA incluido",
+          "url": "https://avtopro.es/repuesto-11537583666-BMW-633/",
+          "checkedAt": "2026-12-09",
+          "supports": ["reference", "price"],
+          "price": {
+            "amount": 8.76,
+            "currency": "EUR",
+            "market": "ES",
+            "productType": "aftermarket",
+            "vatIncluded": true
+          }
         }
       ],
       "pin": [
@@ -151,6 +190,12 @@
       "desc": "Cartucho de papel. Pieza independiente de la caja: se cambia solo el cartucho, no la caja entera.",
       "sources": [
         {
+          "label": "EMI Auto: aplicación del filtro BMW 13717532754 a E87 118i UF31/N46; referencia y ajuste, no precio español",
+          "url": "https://www.emiauto.eu/en/fuel-system-injection/4521-genuine-bmw-air-filter-element-13717532754.html",
+          "checkedAt": "2026-12-09",
+          "supports": ["reference", "vehicle-fitment"]
+        },
+        {
           "label": "Lubricantes Online: filtro original BMW 13717532754, 29,50 € IVA incluido (España)",
           "url": "https://lubricantes-online.com/13717532754",
           "checkedAt": "2026-12-09",
@@ -160,6 +205,19 @@
             "currency": "EUR",
             "market": "ES",
             "productType": "genuine-bmw",
+            "vatIncluded": true
+          }
+        },
+        {
+          "label": "AUTODOC España: febi bilstein 45877, OE 13717532754, catálogo E87 118i N46 B20 B, 10,99 € IVA incluido; el ajuste UF31/UF32 queda pendiente y los portes no se incluyen",
+          "url": "https://www.autodoc.es/repuestos/filtros/bmw/1er-reihe/1-e87/58186-118-i",
+          "checkedAt": "2026-12-09",
+          "supports": ["reference", "price"],
+          "price": {
+            "amount": 10.99,
+            "currency": "EUR",
+            "market": "ES",
+            "productType": "aftermarket",
             "vatIncluded": true
           }
         }
@@ -294,6 +352,19 @@
           "url": "https://shop.bmw.co.uk/product/genuine-vvt-actuator-valvetronic-motor-variable-valve",
           "checkedAt": "2026-12-09",
           "supports": ["reference", "vehicle-fitment"]
+        },
+        {
+          "label": "Avtopro España: NTY ERZBM000, equivalente OE 11377548387, 102,09 € IVA incluido",
+          "url": "https://avtopro.es/repuesto-11377548387-BMW-119/",
+          "checkedAt": "2026-12-09",
+          "supports": ["reference", "price"],
+          "price": {
+            "amount": 102.09,
+            "currency": "EUR",
+            "market": "ES",
+            "productType": "aftermarket",
+            "vatIncluded": true
+          }
         }
       ],
       "pin": [
@@ -342,6 +413,19 @@
           "url": "https://shop.bmw.co.uk/product/genuine-water-pump-thermostat-11-53-7-510-959",
           "checkedAt": "2026-12-09",
           "supports": ["reference", "vehicle-fitment"]
+        },
+        {
+          "label": "Avtopro España: Meat&Doria 92763, equivalente OE 11537510959, 50,90 € IVA incluido",
+          "url": "https://avtopro.es/repuesto-11537510959-BMW-648/",
+          "checkedAt": "2026-12-09",
+          "supports": ["reference", "price"],
+          "price": {
+            "amount": 50.9,
+            "currency": "EUR",
+            "market": "ES",
+            "productType": "aftermarket",
+            "vatIncluded": true
+          }
         }
       ],
       "pin": [
@@ -516,7 +600,23 @@
       "percibido": 30,
       "itv": "VERDE",
       "itvTxt": "Pasa directo: va dentro de la caja original.",
-      "nota": "Ganancia real mínima (+1–2 % de flujo). Se nota algo más de sonido de admisión."
+      "nota": "Ganancia real mínima (+1–2 % de flujo). Se nota algo más de sonido de admisión.",
+      "sources": [
+        {
+          "label": "STR Performance España: BMC 677/08 filtro panel E81–E88 116i/118i/120i, 72,37 € IVA incluido; motor exacto por confirmar",
+          "url": "https://strperformance.com/es/serie-1/14691-bmc-677-08-filtros-de-aire-deportivos-para-bmw-serie-1-e81-e82-e87-e88-116i-118i-120i-8055732590154.html",
+          "checkedAt": "2026-12-09",
+          "supports": ["price"],
+          "price": {
+            "amount": 72.37,
+            "currency": "EUR",
+            "market": "ES",
+            "productType": "aftermarket",
+            "vatIncluded": true,
+            "basis": "comparable-product"
+          }
+        }
+      ]
     },
     {
       "id": "up-conico",
@@ -527,7 +627,23 @@
       "percibido": 70,
       "itv": "AMARILLO",
       "itvTxt": "Requiere homologación: modifica la admisión original.",
-      "nota": "En vano caliente puede perder en vez de ganar. Lo que cambia de verdad es el sonido."
+      "nota": "En vano caliente puede perder en vez de ganar. Lo que cambia de verdad es el sonido.",
+      "sources": [
+        {
+          "label": "AUTODOC España: CARMOTION 86010, sistema deportivo para E87 118i N46 B20 B, 57,49 € IVA incluido; referencia comparable, no es Sparco ni confirma ajuste por VIN",
+          "url": "https://www.autodoc.es/repuestos/filtro-de-aire-deportivo-15046/bmw/1er-reihe/1-e87/58186-118-i",
+          "checkedAt": "2026-12-09",
+          "supports": ["price"],
+          "price": {
+            "amount": 57.49,
+            "currency": "EUR",
+            "market": "ES",
+            "productType": "aftermarket",
+            "vatIncluded": true,
+            "basis": "comparable-product"
+          }
+        }
+      ]
     },
     {
       "id": "up-roscada",
@@ -585,4 +701,3 @@
     }
   ]
 }
-

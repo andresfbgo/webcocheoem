@@ -12,7 +12,7 @@ La búsqueda por VIN/matrícula todavía no está conectada a un proveedor. Las 
 
 La build se guarda en el almacenamiento local del navegador elegido, con identificadores de piezas y su estado (planificada, comprada o montada). No se guarda VIN ni matrícula y los datos no se sincronizan entre dispositivos.
 
-VANOS `11367560462`, termostato `11537510959`, brida trasera `11537583666` y servomotor Valvetronic `11377548387` tienen fuentes de aplicación asociadas. El filtro original BMW `13717532754` tiene una observación española de 29,50 € IVA incluido; la app la muestra como rango estimado de ±25% (22,13–36,88 €), sin portes confirmados. Esta observación de mercado no sustituye la comprobación de compatibilidad por VIN.
+Hay ofertas españolas consultadas el 9 de diciembre de 2026 para el filtro original BMW `13717532754` (29,50 €) y Febi aftermarket (10,99 €), VANOS Gates `11367560462` (58,68 €), brida BMW original `11537583666` (28,34 €) y aftermarket (8,76 €), termostato Meat&Doria `11537510959` (50,90 €) y servomotor Valvetronic NTY `11377548387` (102,09 €). La app aplica ±25% a cada observación y distingue genuino BMW de aftermarket. También muestra precios comparables de filtros deportivos BMC y CARMOTION, dejando claro que el cónico CARMOTION no es Sparco. Los portes y la aplicación exacta por VIN no están confirmados en todas las ofertas.
 
 La interfaz solo muestra una referencia como buscable cuando hay fuente tanto para el número como para su aplicación al vehículo. Las demás referencias de semilla quedan ocultas en la ficha, el buscador y los enlaces de compra hasta completar su auditoría.
 

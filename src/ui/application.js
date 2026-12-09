@@ -40,7 +40,8 @@ function priceEstimateMarkup(record){
     var price=source.price;
     var range=estimatePriceRange(price.amount,0.25);
     var type=price.productType==="genuine-bmw"?"recambio genuino BMW":price.productType==="oe-equivalent"?"equivalente OE":"aftermarket";
-    return '<div class="price-estimate"><span class="small">Rango orientativo España · margen ±25% · '+type+'</span><strong>'+euroFormat.format(range[0])+' – '+euroFormat.format(range[1])+'</strong><span class="price-base">Observación: '+euroFormat.format(price.amount)+' · IVA '+(price.vatIncluded?"incluido":"no confirmado")+' · consulta '+source.checkedAt+'</span><p class="small"><a href="'+source.url+'" target="_blank" rel="noopener noreferrer">'+source.label+'</a>. El precio, stock y portes pueden cambiar; no confirma que la pieza encaje por VIN.</p></div>';
+    var basis=price.basis==="comparable-product"?"Referencia comparable":"Oferta observada";
+    return '<div class="price-estimate"><span class="small">Rango orientativo España · margen ±25% · '+type+'</span><strong>'+euroFormat.format(range[0])+' – '+euroFormat.format(range[1])+'</strong><span class="price-base">'+basis+': '+euroFormat.format(price.amount)+' · IVA '+(price.vatIncluded?"incluido":"no confirmado")+' · consulta '+source.checkedAt+'</span><p class="small"><a href="'+source.url+'" target="_blank" rel="noopener noreferrer">'+source.label+'</a>. El precio, stock y portes pueden cambiar; no confirma que la pieza encaje por VIN.</p></div>';
   }).join('');
 }
 function auditLabel(record){
@@ -114,7 +115,7 @@ function renderDetail(){
   if(ups.length){
     h+='<h3 style="margin-top:14px">Modificaciones propuestas para esta pieza</h3>';
     ups.forEach(function(u){
-      h+='<div class="upcard" style="margin-top:7px"><strong>'+u.nombre+'</strong><p class="small">Precio de España pendiente. Rendimiento, compatibilidad e ITV se evalúan aparte.</p>'+itvBadge("REVISAR","consulta la documentación del kit y una estación ITV antes de montarlo")+'<div class="detail-actions"><button class="btn-ghost" data-addup="'+u.id+'">Añadir a mi build (pendiente de validar)</button></div></div>';
+      h+='<div class="upcard" style="margin-top:7px"><strong>'+u.nombre+'</strong>'+priceEstimateMarkup(u)+'<p class="small">Rendimiento, compatibilidad e ITV se evalúan aparte.</p>'+itvBadge("REVISAR","consulta la documentación del kit y una estación ITV antes de montarlo")+'<div class="detail-actions"><button class="btn-ghost" data-addup="'+u.id+'">Añadir a mi build (pendiente de validar)</button></div></div>';
     });
   }
   document.getElementById('detail').innerHTML=h;
@@ -186,8 +187,9 @@ function buildItemName(reference){
 function buildItemRecord(item){return item.kind==="pieza"?partById(item.id):upById(item.id);}
 function buildItemPriceRange(item){
   var record=buildItemRecord(item);
-  var source=record&&spanishPriceSources(record)[0];
-  return source?estimatePriceRange(source.price.amount,0.25):null;
+  var ranges=(record?spanishPriceSources(record):[]).map(function(source){return estimatePriceRange(source.price.amount,0.25);});
+  if(!ranges.length)return null;
+  return ranges.reduce(function(total,range){return [Math.min(total[0],range[0]),Math.max(total[1],range[1])];},ranges[0]);
 }
 function buildItemPriceMarkup(item){
   var range=buildItemPriceRange(item);
@@ -238,7 +240,7 @@ document.querySelectorAll('[data-preset]').forEach(function(b){b.addEventListene
 var ug=document.getElementById('upGrid');
 UPGRADES.forEach(function(u){
   var d=document.createElement('div');d.className="upcard";
-  d.innerHTML='<h3>'+u.nombre+'</h3><span class="small">Sobre: '+(u.pieza?partById(u.pieza).nombre:(u.piezaTxt||'sin ficha en la semilla'))+'</span><p class="price-pending"><strong>Precio de España pendiente.</strong> Falta una referencia de tienda española para esta propuesta.</p><p class="small">Rendimiento, compatibilidad e ITV se evalúan aparte. Un filtro universal no es automáticamente compatible con el E87.</p>'+itvBadge("REVISAR","revisa ficha del componente y homologación aplicable")+'<div class="detail-actions"><button class="btn-ghost">Añadir a la build (pendiente de validar)</button></div>';
+  d.innerHTML='<h3>'+u.nombre+'</h3><span class="small">Sobre: '+(u.pieza?partById(u.pieza).nombre:(u.piezaTxt||'sin ficha en la semilla'))+'</span>'+priceEstimateMarkup(u)+'<p class="small">Rendimiento, compatibilidad e ITV se evalúan aparte. Un filtro universal no es automáticamente compatible con el E87.</p>'+itvBadge("REVISAR","revisa ficha del componente y homologación aplicable")+'<div class="detail-actions"><button class="btn-ghost">Añadir a la build (pendiente de validar)</button></div>';
   d.querySelector('button').addEventListener('click',function(){var btn=this;flashBtn(btn,addToBuild({kind:"upgrade",id:u.id,nombre:u.nombre,precio:null,manoObra:null,itv:"REVISAR",homo:null}));});
   ug.appendChild(d);
 });
