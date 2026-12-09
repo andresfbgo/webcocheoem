@@ -46,8 +46,9 @@ function priceEstimateMarkup(record){
 }
 function auditLabel(record){
   var claims=new Set();(record.sources||[]).forEach(function(source){source.supports.forEach(function(claim){claims.add(claim);});});
-  if(claims.has("reference")&&claims.has("vehicle-fitment"))return "fuentes parciales";
+  if(claims.has("reference")&&claims.has("vehicle-fitment"))return "referencia y aplicación con fuentes · confirma VIN";
   if(claims.has("reference"))return "referencia con fuente · aplicación pendiente";
+  if(claims.has("vehicle-fitment"))return "aplicación con fuente · referencia pendiente";
   return "pendiente de auditoría";
 }
 function retailerMarkup(part){
