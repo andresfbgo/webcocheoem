@@ -72,7 +72,7 @@ Eres muy bueno, pero muy literal:
 
 ## 6. ¿Qué NO puedes hacer nunca?
 
-- NO inventar referencias OEM, precios, pares de apriete ni datos técnicos. Si un dato no está verificado, déjalo vacío o marca [COMPLETAR]. Nunca inventes un valor por defecto.
+- NO inventar referencias OEM, precios, pares de apriete ni datos técnicos. Si un dato no tiene base, déjalo vacío o marca [COMPLETAR]. Se permiten rangos de precio orientativos de España, con margen aproximado de hasta ±25%, cuando se apoyen en una o más ofertas españolas trazables; deben mostrar fuente y fecha, tipo de pieza (genuina/OE/aftermarket), IVA y portes cuando se conozcan, y dejar claro que son estimaciones, no una cotización ni una confirmación de compatibilidad. Los precios de otros mercados no se muestran como referencia comercial.
 - Toda afirmación técnica, de precio, compatibilidad o legalidad debe indicar qué fuente la respalda y qué variante cubre. Una página de resultados no equivale a compatibilidad confirmada.
 - VIN y matrícula son datos identificativos: no enviarlos ni guardarlos sin explicar el proveedor, la finalidad y el consentimiento del usuario.
 - No guardar credenciales privadas de proveedores en JavaScript del navegador ni en GitHub. Las consultas de precios o identificación requieren proveedor/licencia y claves gestionadas en servidor.
@@ -131,7 +131,8 @@ Joy Eslava sigue en pausa hasta terminar WebCocheOEM.
 - El validador comprueba esquema, IDs únicos, relaciones, referencias excluidas y frontera Pre-LCI/LCI; Vitest incluye casos negativos.
 - El perfil de la UI es manual y único. No solicita VIN/matrícula mientras no haya un proveedor autorizado.
 - Los enlaces de AUTODOC y Amazon son búsquedas por OEM: no muestran precios en vivo ni certifican compatibilidad.
-- No se muestran como datos verificados los precios, pasos, tiempos, pares, ganancias o dictámenes ITV que no tienen fuente y fecha registradas.
+- Las estimaciones de precio se expresan en euros para el mercado español, como rangos aproximados de hasta ±25% sobre ofertas españolas fechadas; precio vivo, portes y ajuste por VIN se comprueban aparte.
+- No se muestran como datos verificados los pasos, tiempos, pares, ganancias o dictámenes ITV que no tienen fuente y fecha registradas.
 - Diseño comprobado visualmente a 360×800, 720×900 y 1280×800; sin desbordamiento horizontal.
 - La semilla no incluye piezas verificadas de escape, electrónica, transmisión e interior.
 - **Modelo 3D:** `models/bmw-e87.glb`, 2,47 MB, Draco + WebP, 122 mallas y 316.285 triángulos. La carrocería BeamNG es LCI 2007–2011 y solo se usa visualmente; no valida referencias de carrocería ni faros del piloto Pre-LCI. Nodo de capó `se87_hood`; largo 4,42 m. El archivo DAE original no se versiona.
@@ -140,3 +141,4 @@ Joy Eslava sigue en pausa hasta terminar WebCocheOEM.
 
 ---
 Actualizado bajo la instrucción de Andrés del 2026-12-09: Codex puede continuar el desarrollo por fases y registrar cada entrega en GitHub. No fusionar a `main` ni publicar hasta la revisión final de Andrés.
+

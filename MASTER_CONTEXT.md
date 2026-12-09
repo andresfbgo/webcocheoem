@@ -13,6 +13,7 @@ La app actual es una base modular en Vite/ES Modules. Tiene catálogo semilla de
 ## Reglas de confianza
 
 - No inventar referencias, compatibilidades, precios, pares de apriete, tiempos, potencia o dictámenes ITV.
+- Los precios comerciales se refieren a España y EUR. Se permiten rangos orientativos de hasta ±25% basados en ofertas españolas con fuente y fecha, distinguiendo pieza genuina/OE/aftermarket e indicando IVA/portes si se conocen; no son cotizaciones ni validan el ajuste al coche.
 - VIN y matrícula no se envían ni guardan en la versión actual. La identificación por proveedor requiere licencia, revisión de privacidad y claves solo en servidor.
 - Referencias VANOS N46: 11367560462; brida trasera: 11537583666. Rechazar referencias N52/M54: 11367585425 y 11537519710.
 - Fuentes actuales y brechas están documentadas en data/e87-n46b20b.json, RADIOGRAFIA.md y ROADMAP.md.
@@ -27,8 +28,9 @@ La app actual es una base modular en Vite/ES Modules. Tiene catálogo semilla de
 
 ## Estado
 
-PR #1 (feat/v2-architecture) contiene la base modular y la primera fase: búsqueda OBD extraída, reglas de integridad, UI móvil ajustada, búsquedas de tiendas por OEM y tres fichas con fuentes de aplicación. VANOS y termostato muestran el precio observado en BMW UK (GBP). Sigue abierto, sin integrar. La UI aún no consulta VIN/matrícula ni tiene precio en vivo o instrucciones de reparación verificadas.
+PR #1 (feat/v2-architecture) contiene la base modular, búsqueda OBD, reglas de integridad y fuentes iniciales. La interfaz ya prioriza rutas de diagnóstico, piezas, build e ITV antes del visor 3D. Solo muestra precios de España como rangos orientativos ±25%; hay una observación de 29,50 € IVA incluido para el filtro original BMW 13717532754, todavía sin portes confirmados. La búsqueda por VIN/matrícula, el precio en vivo y las instrucciones de reparación verificadas siguen pendientes.
 
 ## Orden de trabajo
 
-Seguir ROADMAP.md: cerrar base y comprobación visual; auditar el catálogo por fuente; resolver identificación con proveedor; construir compatibilidad trazable; añadir reparaciones documentadas y visualización 3D correcta; revisar ITV por reforma concreta.
+Seguir ROADMAP.md: priorizar flujos utilizables de diagnóstico, cambio de piezas, build e ITV; auditar referencias y precios españoles; implementar compatibilidad con fuentes y reparaciones documentadas; resolver identificación con proveedor autorizado; ampliar después las capas y el despiece 3D Pre-LCI.
+

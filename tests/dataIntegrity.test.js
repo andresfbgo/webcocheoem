@@ -23,11 +23,25 @@ describe("catálogo E87 N46B20B", () => {
     expect(oemReferences).not.toContain("11537519710");
   });
 
-  it("exige importe y moneda para toda fuente que respalde un precio", () => {
+  it("exige importe y moneda en euros de España para toda fuente de precio", () => {
     const invalid = structuredClone(catalog);
-    const thermostat = invalid.parts.find((part) => part.id === "termostato");
-    thermostat.sources[0].price = { amount: 111.8, currency: "GBP" };
+    const filter = invalid.parts.find((part) => part.id === "filtro");
+    filter.sources[0].price.market = "UK";
     expect(validateCatalog(invalid)).toBe(false);
+    expect(findCatalogInvariantViolations(invalid).some((error) => error.includes("mercado ES"))).toBe(true);
+  });
+
+  it("solo conserva una observación de precio en euros para el mercado español", () => {
+    const prices = catalog.parts.flatMap((part) => (part.sources || [])
+      .filter((source) => source.supports.includes("price"))
+      .map((source) => source.price));
+    expect(prices).toEqual([{
+      amount: 29.5,
+      currency: "EUR",
+      market: "ES",
+      productType: "genuine-bmw",
+      vatIncluded: true,
+    }]);
   });
 
   it("mantiene el GLB binario, comprimido con Draco y por debajo de 15 MB", () => {
@@ -112,3 +126,4 @@ describe("catálogo E87 N46B20B", () => {
     expect(findCatalogInvariantViolations(wrongReference).some((error) => error.includes("11367585425"))).toBe(true);
   });
 });
+

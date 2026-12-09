@@ -18,6 +18,9 @@ export function findCatalogInvariantViolations(catalog) {
       if (supportsPrice && (!source.price || !Number.isFinite(source.price.amount) || !source.price.currency)) {
         errors.push("Fuente de precio incompleta en " + part.id + ": falta importe o moneda.");
       }
+      if (supportsPrice && source.price && (source.price.market !== "ES" || source.price.currency !== "EUR")) {
+        errors.push("El precio de " + part.id + " debe usar mercado ES y euros.");
+      }
     }
   }
 
@@ -71,3 +74,4 @@ export function findCatalogInvariantViolations(catalog) {
 
   return errors;
 }
+

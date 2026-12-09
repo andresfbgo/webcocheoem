@@ -29,6 +29,21 @@ h3{font-size:17px}
 .spec-chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{background:var(--chip);border:1px solid var(--line);padding:5px 9px;border-radius:3px;font-size:12.5px;font-weight:600}
 .chip b{color:var(--accent)}
+.task-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:12px}
+.task-link{display:grid;grid-template-columns:auto 1fr auto;gap:9px;align-items:center;min-height:70px;padding:10px 12px;color:var(--ink);text-decoration:none;background:var(--panel);border:1px solid var(--line);border-radius:4px}
+.task-link:hover,.task-link:focus-visible{border-color:var(--accent);outline:2px solid color-mix(in srgb,var(--accent) 25%,transparent);outline-offset:1px}
+.task-link strong,.task-link small{display:block}
+.task-link small{margin-top:2px;color:var(--muted);font-size:12px}
+.task-number{font-size:12px;font-weight:800;color:var(--accent);letter-spacing:.08em}
+.start-guide{margin-top:10px;padding:12px 14px;background:var(--panel2);border:1px solid var(--line);display:grid;grid-template-columns:minmax(180px,.7fr) 2fr;gap:16px;align-items:center}
+.start-guide h2{border:0;padding:0;margin:0;font-size:19px}
+.eyebrow{margin:0 0 3px;color:var(--accent);font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+.start-guide ol{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0;padding:0;list-style:none;counter-reset:guide}
+.start-guide li{counter-increment:guide;border-left:2px solid var(--accent);padding-left:8px}
+.start-guide li:before{content:"0" counter(guide);display:block;color:var(--muted);font-size:10px;font-weight:800;letter-spacing:.08em}
+.start-guide li strong,.start-guide li span{display:block}
+.start-guide li strong{font-size:12px}
+.start-guide li span{font-size:11px;color:var(--muted);line-height:1.35}
 /* identification */
 .idbar{margin-top:12px;background:var(--panel);border:1px solid var(--line);padding:12px}
 .idbar form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}
@@ -48,7 +63,7 @@ input,select{width:100%;background:var(--panel2);border:1px solid var(--line);co
 .retailer-links{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0}
 .itv.REVISAR{background:var(--yellow-bg);color:var(--yellow)}
 /* main grid */
-.grid{display:grid;grid-template-columns:300px minmax(0,1fr) 360px;gap:12px;margin-top:12px;align-items:start}
+.grid{display:grid;grid-template-columns:minmax(270px,.8fr) minmax(0,1.2fr);gap:12px;margin-top:12px;align-items:start}
 .panel{background:var(--panel);border:1px solid var(--line);padding:12px}
 .panel h2{border-bottom:1px solid var(--line);padding-bottom:7px;margin-bottom:10px}
 /* catalog */
@@ -83,6 +98,17 @@ input,select{width:100%;background:var(--panel2);border:1px solid var(--line);co
 .kv dd{margin:0}
 .source-list{padding-left:18px;margin:6px 0;font-size:13px}
 .source-list li+li{margin-top:5px}
+.price-estimate{margin:8px 0;padding:10px 12px;background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--accent)}
+.price-estimate strong{display:block;font-size:19px;color:var(--accent)}
+.price-estimate .price-base{font-size:12px;color:var(--muted)}
+.price-pending{margin:8px 0;padding:9px 11px;background:var(--panel2);border-left:4px solid var(--amber);font-size:13px}
+.price-pending p{margin:3px 0 0}
+.next-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:7px 0 12px;padding:0;list-style:none;counter-reset:next}
+.next-steps li{counter-increment:next;padding:8px;background:var(--panel2);border:1px solid var(--line);font-size:12px}
+.next-steps li:before{content:"PASO 0" counter(next);display:block;margin-bottom:4px;color:var(--accent);font-size:10px;font-weight:800;letter-spacing:.08em}
+.next-steps li strong,.next-steps li span{display:block}
+.next-steps li span{margin-top:3px;color:var(--muted);line-height:1.35}
+.build-price small{display:block;color:var(--muted);font-size:10px}
 .meter{height:8px;background:var(--chip);border-radius:4px;overflow:hidden}
 .meter i{display:block;height:100%;background:var(--accent)}
 .diff{display:flex;gap:3px}
@@ -107,6 +133,13 @@ table.build td.n,table.build th.n{text-align:right}
 .total{background:var(--panel2);border:1px solid var(--line);padding:9px}
 .total b{font-size:19px;display:block}
 .note{border-left:4px solid var(--amber);background:var(--panel2);padding:9px 11px;font-size:13.5px;margin-top:12px}
+.visual-section{margin-top:12px}
+.visual-heading{display:flex;gap:16px;align-items:end;justify-content:space-between;padding:12px 12px 0}
+.visual-heading h2{border:0;padding:0;margin:0}
+.visual-heading>.small{max-width:520px;margin:0 0 8px}
+.visual-section #stage{height:470px}
+.visual-section .viewbar{padding:9px 12px}
+.itv-panel p{max-width:1000px}
 .itvlegend{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
 .itvlegend>div{border:1px solid var(--line);background:var(--panel2);padding:10px;border-radius:3px}
 .itvlegend p{margin:7px 0 0;font-size:13.5px}
@@ -115,12 +148,19 @@ table.build td.n,table.build th.n{text-align:right}
 .obdchips button:hover{border-color:var(--accent);color:var(--accent)}
 footer{margin-top:16px;color:var(--muted);font-size:12.5px}
 @media (max-width:1080px){
-  .grid{grid-template-columns:260px minmax(0,1fr)}
-  .detail{grid-column:1/-1}
+  .task-nav{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .start-guide{grid-template-columns:1fr}
+  .start-guide ol{grid-template-columns:repeat(4,minmax(0,1fr))}
   #stage{height:460px}
 }
 @media (max-width:720px){
   .wrap{padding:10px 10px 24px}
+  .task-nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .task-link{min-height:66px;padding:8px;gap:7px}
+  .task-link:last-child{grid-column:1/-1}
+  .task-link small{font-size:11px}
+  .start-guide{padding:11px;gap:10px}
+  .start-guide ol{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   .idbar form{grid-template-columns:minmax(0,1fr);align-items:stretch}
   .idbar form>div{min-width:0}
   .idbar form button{width:100%;min-height:44px}
@@ -133,4 +173,9 @@ footer{margin-top:16px;color:var(--muted);font-size:12.5px}
   button,[role="button"],select,input{min-height:44px}
   .syschips button,.obdchips button{min-height:44px}
   .retailer-links a{min-height:44px;display:inline-flex;align-items:center}
+  .visual-heading{display:block;padding:11px 11px 0}
+  .visual-heading>.small{margin:5px 0 0}
+  .visual-section #stage{height:clamp(300px,54vh,420px);min-height:300px}
+  .next-steps{grid-template-columns:minmax(0,1fr)}
 }
+

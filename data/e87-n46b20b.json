@@ -62,14 +62,7 @@
           "label": "BMW Group Shop UK: referencia y aplicación E87 118i N46 UF31/UF32",
           "url": "https://shop.bmw.co.uk/product/genuine-cylinder-head-solenoid-valve-solv-11-36-7-560-462",
           "checkedAt": "2026-12-09",
-          "supports": ["reference", "vehicle-fitment", "price"],
-          "price": {
-            "amount": 289.87,
-            "currency": "GBP",
-            "market": "UK",
-            "productType": "genuine-bmw",
-            "vatIncluded": true
-          }
+          "supports": ["reference", "vehicle-fitment"]
         }
       ],
       "pin": [
@@ -156,6 +149,21 @@
       ],
       "fab": "Mann-Filter · Mahle · Bosch",
       "desc": "Cartucho de papel. Pieza independiente de la caja: se cambia solo el cartucho, no la caja entera.",
+      "sources": [
+        {
+          "label": "Lubricantes Online: filtro original BMW 13717532754, 29,50 € IVA incluido (España)",
+          "url": "https://lubricantes-online.com/13717532754",
+          "checkedAt": "2026-12-09",
+          "supports": ["reference", "price"],
+          "price": {
+            "amount": 29.5,
+            "currency": "EUR",
+            "market": "ES",
+            "productType": "genuine-bmw",
+            "vatIncluded": true
+          }
+        }
+      ],
       "pin": [
         0.92,
         1.04,
@@ -280,6 +288,14 @@
       ],
       "fab": "BMW · VDO / Continental",
       "desc": "Mueve el eje excéntrico que regula la alzada de válvulas. Pieza separada de la tapa de balancines: no vienen juntas.",
+      "sources": [
+        {
+          "label": "BMW Group Shop UK: referencia y aplicación E87 118i N46 UF31/UF32",
+          "url": "https://shop.bmw.co.uk/product/genuine-vvt-actuator-valvetronic-motor-variable-valve",
+          "checkedAt": "2026-12-09",
+          "supports": ["reference", "vehicle-fitment"]
+        }
+      ],
       "pin": [
         1.16,
         1.2,
@@ -322,17 +338,10 @@
       "desc": "Termostato con calefactor controlado por la centralita. Pieza independiente del radiador.",
       "sources": [
         {
-          "label": "BMW Group Shop UK: referencia, aplicación UF31/UF32 y precio genuino",
+          "label": "BMW Group Shop UK: referencia y aplicación UF31/UF32",
           "url": "https://shop.bmw.co.uk/product/genuine-water-pump-thermostat-11-53-7-510-959",
           "checkedAt": "2026-12-09",
-          "supports": ["reference", "vehicle-fitment", "price"],
-          "price": {
-            "amount": 111.8,
-            "currency": "GBP",
-            "market": "UK",
-            "productType": "genuine-bmw",
-            "vatIncluded": true
-          }
+          "supports": ["reference", "vehicle-fitment"]
         }
       ],
       "pin": [
@@ -576,3 +585,4 @@
     }
   ]
 }
+

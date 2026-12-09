@@ -6,6 +6,14 @@ Convertir la base actual en una guía de identificación, piezas, compatibilidad
 
 Se trabaja en fases autónomas y PRs revisables. Codex no espera aprobación paso a paso; Andrés conserva la decisión de integrar cada PR en main y publicar.
 
+## Prioridad de producto tras la base
+
+1. Hacer visibles y fáciles los flujos de avería, búsqueda de recambio, planificación de cambios, build e ITV en España.
+2. Auditar datos por afirmación y completar referencias con ofertas españolas; los precios pueden ser rangos orientativos de ±25%, con fecha y clase de producto.
+3. Añadir reglas de compatibilidad y guías de reparación solo con evidencia para la variante exacta.
+4. Resolver identificación de vehículo con proveedor autorizado y tratamiento de VIN/matrícula claro.
+5. Ampliar el 3D avanzado (capó, maletero, ruedas, capas internas y despiece) cuando exista una base Pre-LCI fiable y con derechos de uso.
+
 ## Fase 0 — Base de producto y confianza (PR #1)
 
 - [x] Vite + ES Modules y JSON/schema.
@@ -23,11 +31,11 @@ Recorrer cada ficha, una afirmación por vez:
 1. Identificar referencia y supersesiones con catálogo BMW/ETK para el VIN o código de producción concreto.
 2. Separar pieza genuina BMW, equivalente OE y aftermarket.
 3. Guardar para cada afirmación etiqueta, URL, fecha de consulta, campo respaldado y variante cubierta.
-4. Añadir precio solo con proveedor, moneda, disponibilidad, fecha de consulta y vínculo. No llamarlo precio original si el artículo es aftermarket.
+4. Añadir solo precio del mercado español en EUR. Admitir rangos aproximados de hasta ±25% sobre una o más ofertas españolas, fechadas y enlazadas; distinguir genuino BMW, equivalente OE y aftermarket. IVA, portes y disponibilidad se indican cuando la fuente lo confirma.
 5. No copiar información de precios/datos de producto de proveedores sin licencia que lo permita.
 6. Mantener como pendiente pares, herramientas, tiempos y procedimientos hasta localizar manual de taller BMW aplicable.
 
-La semilla vincula fuentes de aplicación para VANOS 11367560462, termostato 11537510959 y brida trasera 11537583666. BMW Group Shop UK muestra £289.87 para VANOS y £111.80 para termostato, ambos con IVA incluido y consultados el 2026-12-09. Son precios del mercado británico, no cotizaciones de España ni precios en vivo; esto no valida todos los campos ni una configuración por VIN.
+La semilla vincula fuentes de aplicación para VANOS 11367560462, termostato 11537510959, brida trasera 11537583666 y servomotor Valvetronic 11377548387. Se retiraron los precios británicos. Para el filtro original BMW 13717532754, una tienda española muestra 29,50 € con IVA incluido (consulta 2026-12-09); la app usa esa observación como rango orientativo de 22,13–36,88 € (±25%). Los portes y el ajuste exacto por VIN no están confirmados.
 
 ## Fase 2 — Identificación del vehículo
 
@@ -93,3 +101,4 @@ La semilla vincula fuentes de aplicación para VANOS 11367560462, termostato 115
 - [B-Parts: matrícula y compatibilidad por versión](https://www.b-parts.com/es/faqs/el-recambio)
 - [Ministerio de Industria: Manual de Reformas de Vehículos](https://industria.gob.es/Calidad-Industrial/vehiculos/Paginas/homologacion-vehiculos.aspx)
 - [Ministerio de Industria: inspección ITV y versión 7.9](https://industria.gob.es/Calidad-Industrial/vehiculos/Paginas/inspeccion-tecnica-vehiculos.aspx)
+

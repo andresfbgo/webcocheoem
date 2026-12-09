@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="/favicon.svg" />
-<title>WebCocheOEM – Visor BMW E87</title>
+<title>WebCocheOEM – Guía BMW E87 118i</title>
 
 <link rel="stylesheet" href="/src/ui/main.css" />
 </head>
@@ -14,8 +14,8 @@
 
   <div class="top">
     <div class="brand">
-      <h1>WebCocheOEM · Visor BMW E87</h1>
-      <p>Explora el coche piloto, consulta referencias y compara opciones. Cada dato técnico debe quedar vinculado a su fuente antes de usarse para comprar o reparar.</p>
+      <h1>WebCocheOEM · BMW E87 118i</h1>
+      <p>Encuentra una pieza, orienta un diagnóstico y organiza cambios e ITV para tu E87. Las estimaciones usan referencias del mercado español y nunca sustituyen la comprobación por VIN.</p>
     </div>
     <div class="spec-chips" aria-label="Ficha del vehículo">
       <span class="chip">BMW <b>Serie 1 E87</b> · 5 puertas</span>
@@ -23,6 +23,24 @@
       <span class="chip">Pre-LCI · Tipos <b>UF31 / UF32</b></span>
     </div>
   </div>
+
+  <nav class="task-nav" aria-label="Tareas principales">
+    <a class="task-link" href="#diagnostico"><span class="task-number">01</span><span><strong>Buscar una avería</strong><small>Síntomas y códigos OBD</small></span><span aria-hidden="true">→</span></a>
+    <a class="task-link" href="#catalogo"><span class="task-number">02</span><span><strong>Encontrar una pieza</strong><small>Catálogo y ficha de recambio</small></span><span aria-hidden="true">→</span></a>
+    <a class="task-link" href="#build"><span class="task-number">03</span><span><strong>Planificar cambios</strong><small>Build y compatibilidad</small></span><span aria-hidden="true">→</span></a>
+    <a class="task-link" href="#itv"><span class="task-number">04</span><span><strong>Consultar ITV</strong><small>Reformas en España</small></span><span aria-hidden="true">→</span></a>
+    <a class="task-link" href="#visor3d"><span class="task-number">05</span><span><strong>Explorar el coche</strong><small>Vista 3D orientativa</small></span><span aria-hidden="true">→</span></a>
+  </nav>
+
+  <section class="start-guide" aria-labelledby="startH">
+    <div><p class="eyebrow">Empieza por aquí</p><h2 id="startH">De la duda a un plan claro</h2></div>
+    <ol>
+      <li><strong>Confirma el perfil</strong><span>Este piloto es el E87 118i Pre-LCI N46B20B.</span></li>
+      <li><strong>Busca síntoma o pieza</strong><span>Las coincidencias orientan; no diagnostican por sí solas.</span></li>
+      <li><strong>Revisa antes de comprar</strong><span>Compara referencia, ajuste, precio español e ITV.</span></li>
+      <li><strong>Guarda el plan</strong><span>Añade elementos a tu build y descarga un resumen.</span></li>
+    </ol>
+  </section>
 
   <!-- IDENTIFICACIÓN -->
   <section class="idbar" aria-labelledby="idH">
@@ -36,7 +54,7 @@
     <div id="idResult" role="status">Perfil manual activo. Las piezas y su compatibilidad todavía deben confirmarse por VIN en un catálogo BMW.</div>
   </section>
 
-  <div class="grid">
+  <div class="grid" id="catalogo">
     <!-- CATÁLOGO -->
     <section class="panel" aria-labelledby="catH">
       <h2 id="catH">Catálogo de piezas</h2>
@@ -45,36 +63,8 @@
       <div class="syschips" id="sysChips" role="group" aria-label="Filtrar por sistema"></div>
       <div class="partlist" id="partList"></div>
       <p class="small" id="catCount" aria-live="polite" style="margin-top:7px"></p>
-      <p class="small" style="margin-top:9px">La semilla contiene 11 piezas. Tres referencias tienen fuentes de aplicación; dos incluyen un precio genuino observado en BMW UK. El resto necesita una auditoría por variante y VIN. La carrocería LCI del modelo 3D es solo visual.</p>
+      <p class="small" style="margin-top:9px">La semilla contiene 11 piezas. Algunas fichas ya incluyen fuentes; el precio orientativo se muestra en euros con una referencia española y un margen aproximado de ±25%. La compatibilidad final sigue pendiente de confirmar por VIN.</p>
       <p class="small" style="margin-top:6px">Cobertura actual: motor, admisión, refrigeración, suspensión y frenos. Escape, electrónica, transmisión e interior aún no tienen fichas auditadas.</p>
-    </section>
-
-    <!-- VISOR 3D -->
-    <section class="panel viewer" aria-labelledby="visH">
-      <h2 id="visH" class="small" style="padding:10px 10px 0;border:0;text-transform:uppercase;letter-spacing:.06em">Visor 3D — arrastra para girar · rueda / pellizca para zoom · clic en un pin</h2>
-      <p id="provBanner" style="margin:6px 10px 0"><span class="itv REVISAR"><span class="dot"></span>CARGANDO MODELO VISUAL</span> <span class="small">La carrocería LCI no representa piezas internas ni valida el E87 Pre-LCI.</span></p>
-      <div class="viewbar" role="group" aria-label="Vistas y capas">
-        <button class="btn-ghost" data-view="persp">Perspectiva</button>
-        <button class="btn-ghost" data-view="front">Frente</button>
-        <button class="btn-ghost" data-view="side">Lateral</button>
-        <button class="btn-ghost" data-view="engine">Motor</button>
-        <button class="btn-ghost" data-view="under">Bajos</button>
-        <span class="sep"></span>
-        <button class="btn-ghost" id="hoodBtn" aria-pressed="false">Abrir capó</button>
-        <button class="btn-ghost" id="liftBtn" aria-pressed="false">Elevador</button>
-        <button class="btn-ghost" id="xrayBtn" aria-pressed="false">Rayos X</button>
-        <button class="btn-ghost" id="rotBtn" aria-pressed="false">Giro auto</button>
-      </div>
-      <div id="stage">
-        <div id="errBox" role="alert"></div>
-        <div class="stage-status" id="stageStatus">Cargando carrocería visual LCI (bmw-e87.glb)…</div>
-        <div class="stage-hint">PC: WASD mueve el foco · Q/E sube y baja · En móvil: un dedo gira, dos hacen zoom. Suelta un .glb encima para sustituir el modelo base.</div>
-      </div>
-      <div class="glbrow">
-        <label for="glbFile" style="margin:0">Sustituir el modelo (.glb)</label>
-        <input type="file" id="glbFile" accept=".glb,.gltf">
-        <button class="btn-ghost" id="resetModel" type="button">Volver al esquema provisional</button>
-      </div>
     </section>
 
     <!-- FICHA -->
@@ -86,7 +76,7 @@
 
   <div class="lower">
     <!-- OBD + UPGRADES -->
-    <section class="panel" aria-labelledby="upH">
+    <section class="panel" id="diagnostico" aria-labelledby="upH">
       <h2 id="upH">Diagnóstico y mejoras</h2>
       <label for="obdQ">Buscador por síntoma o código OBD</label>
       <div style="display:flex;gap:7px">
@@ -96,7 +86,7 @@
       <div id="obdResult" style="margin-top:8px"></div>
       <div class="obdchips" id="obdChips" aria-label="Búsquedas frecuentes"></div>
       <h3 style="margin:16px 0 8px">Modificaciones propuestas</h3>
-      <p class="small">Los precios, ganancias y dictámenes ITV guardados en la semilla no tienen fuente y fecha trazables; no se muestran como valores válidos hasta auditarlos.</p>
+      <p class="small">Las modificaciones de la semilla aún necesitan referencias y fuentes españolas para precios, compatibilidad, rendimiento e ITV. Por eso se muestran como propuestas pendientes.</p>
       <div class="upgrid" id="upGrid"></div>
       <h3>Reglas de configuración</h3>
       <p class="small">Solo se aplicarán cuando una fuente respalde la relación y la variante del vehículo.</p>
@@ -104,7 +94,7 @@
     </section>
 
     <!-- BUILD -->
-    <section class="panel" aria-labelledby="buildH">
+    <section class="panel" id="build" aria-labelledby="buildH">
       <h2 id="buildH">Mi build</h2>
       <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">
         <button class="btn-ghost" data-preset="calle">Preset · Build de calle</button>
@@ -120,21 +110,51 @@
       </div>
       <div style="margin-top:10px"><span class="small" style="display:block;margin-bottom:5px">Estado ITV del conjunto</span><span id="buildItv"></span></div>
       <p class="small" id="homoLine" style="margin-top:7px"></p>
-      <p class="small" style="margin-top:9px">La build vive solo en esta sesión. No incluye precios o dictámenes ITV mientras falten fuentes verificables.</p>
+      <p class="small" style="margin-top:9px">La build vive en esta sesión. Las estimaciones españolas se identifican como orientativas; compatibilidad, mano de obra e ITV se confirman aparte.</p>
     </section>
   </div>
 
-  <section class="panel" style="margin-top:12px" aria-labelledby="itvH">
+  <section class="panel itv-panel" id="itv" style="margin-top:12px" aria-labelledby="itvH">
     <h2 id="itvH">Homologación e ITV en España</h2>
     <p>Esta web no emite todavía un dictamen de legalidad. La clasificación depende de la reforma concreta, el vehículo y la documentación del componente; confirma el caso con una estación ITV o un servicio de homologación.</p>
+    <h3>Antes de pedir cita o montar la reforma</h3>
+    <ol class="next-steps"><li><strong>Define el cambio</strong><span>Anota pieza, marca, referencia y qué modifica respecto al coche de serie.</span></li><li><strong>Reúne la documentación</strong><span>Pide al fabricante o vendedor la ficha y certificados que correspondan a ese componente.</span></li><li><strong>Consulta tu caso</strong><span>Envía la descripción exacta a una estación ITV o ingeniería y confirma qué documentación te pedirán.</span></li></ol>
     <p><a href="https://industria.gob.es/Calidad-Industrial/vehiculos/Paginas/homologacion-vehiculos.aspx" target="_blank" rel="noopener noreferrer">Manual oficial de Reformas de Vehículos (incluye Rev. 7, Corr. 2)</a> · <a href="https://industria.gob.es/Calidad-Industrial/vehiculos/Paginas/inspeccion-tecnica-vehiculos.aspx" target="_blank" rel="noopener noreferrer">Manual de procedimiento de inspección ITV (versión 7.9)</a></p>
+  </section>
+
+  <!-- VISOR 3D: orientación visual; no guía de reparación -->
+  <section class="panel viewer visual-section" id="visor3d" aria-labelledby="visH">
+    <div class="visual-heading"><div><p class="eyebrow">Exploración visual</p><h2 id="visH">Visor 3D del E87</h2></div><p class="small">La carrocería LCI es orientativa. No muestra el motor real ni señala una zona segura para trabajar.</p></div>
+    <div class="viewbar" role="group" aria-label="Vistas y capas">
+      <button class="btn-ghost" data-view="persp">Perspectiva</button>
+      <button class="btn-ghost" data-view="front">Frente</button>
+      <button class="btn-ghost" data-view="side">Lateral</button>
+      <button class="btn-ghost" data-view="engine">Motor</button>
+      <button class="btn-ghost" data-view="under">Bajos</button>
+      <span class="sep"></span>
+      <button class="btn-ghost" id="hoodBtn" aria-pressed="false">Abrir capó</button>
+      <button class="btn-ghost" id="liftBtn" aria-pressed="false">Elevador</button>
+      <button class="btn-ghost" id="xrayBtn" aria-pressed="false">Rayos X</button>
+      <button class="btn-ghost" id="rotBtn" aria-pressed="false">Giro auto</button>
+    </div>
+    <div id="stage">
+      <div id="errBox" role="alert"></div>
+      <div class="stage-status" id="stageStatus">Cargando carrocería visual LCI (bmw-e87.glb)…</div>
+      <div class="stage-hint">PC: WASD mueve el foco · Q/E sube y baja · En móvil: un dedo gira, dos hacen zoom. Suelta un .glb encima para sustituir el modelo base.</div>
+    </div>
+    <div class="glbrow">
+      <label for="glbFile" style="margin:0">Sustituir el modelo (.glb)</label>
+      <input type="file" id="glbFile" accept=".glb,.gltf">
+      <button class="btn-ghost" id="resetModel" type="button">Volver al esquema provisional</button>
+    </div>
   </section>
 
   <div class="note" id="modelNote"><strong>Alcance del visor 3D:</strong> el GLB disponible es una carrocería LCI del mod de BeamNG y se usa solo para orientación visual. Los pins son aproximados; no muestran despiece, piezas internas ni una posición segura para meter la mano. Una guía visual de reparación necesita CAD/diagramas correctos para el Pre-LCI y pasos de taller enlazados a fuente. Si el modelo no carga, el esquema provisional tampoco representa piezas reales.</div>
 
-  <footer>WebCocheOEM · Primer alcance: BMW E87 118i Pre-LCI N46B20B, UF31/UF32. Las búsquedas de tienda usan la referencia de la semilla y no certifican el ajuste. Los precios, reparaciones, compatibilidades e ITV se activarán conforme se documenten y revisen sus fuentes.</footer>
+  <footer>WebCocheOEM · Primer alcance: BMW E87 118i Pre-LCI N46B20B, UF31/UF32. Los precios solo usan referencias del mercado español y se presentan como rangos orientativos cuando hay una oferta trazable. Las búsquedas no certifican el ajuste; reparaciones, compatibilidad e ITV requieren documentación aplicable.</footer>
 </div>
 
 <script type="module" src="/src/main.js"></script>
 </body>
 </html>
+
