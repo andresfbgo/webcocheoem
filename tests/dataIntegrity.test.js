@@ -36,9 +36,9 @@ describe("catálogo E87 N46B20B", () => {
       .filter((source) => source.supports.includes("price"))
       .map((source) => source.price));
     expect(prices.map((price) => price.amount).sort((a, b) => a - b))
-      .toEqual([8.76, 10.99, 28.34, 29.5, 50.9, 57.49, 58.68, 72.37, 102.09]);
+      .toEqual([8.76, 28.34, 29.5, 50.9, 58.68, 72.37, 102.09]);
     expect(prices.every((price) => price.currency === "EUR" && price.market === "ES")).toBe(true);
-    expect(prices.filter((price) => price.basis === "comparable-product")).toHaveLength(2);
+    expect(prices.filter((price) => price.basis === "comparable-product")).toHaveLength(1);
   });
 
   it("mantiene el GLB binario, comprimido con Draco y por debajo de 15 MB", () => {

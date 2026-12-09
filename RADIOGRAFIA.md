@@ -41,7 +41,8 @@ La app conserva 11 piezas y 6 modificaciones del catálogo semilla. Ajv valida l
 - El buscador OBD se extrajo a una función pura y conserva la normalización NFD existente.
 - El perfil del vehículo es manual y único. La UI no solicita VIN/matrícula mientras no haya un proveedor autorizado.
 - Las fichas pueden abrir búsquedas actuales por referencia OEM en AUTODOC y Amazon. No hay precios en vivo, afiliación ni garantía de compatibilidad.
-- Cuatro fichas tienen fuentes de referencia/aplicación. Hay observaciones españolas para los filtros BMW/Febi, VANOS, brida, termostato y servomotor Valvetronic; la interfaz muestra cada una como rango ±25% y etiqueta genuino BMW o aftermarket. Los filtros BMC y CARMOTION son referencias comparables, no pruebas de compatibilidad exacta (el CARMOTION no es Sparco).
+- Cuatro fichas tienen fuentes de referencia/aplicación. Hay observaciones españolas para el filtro BMW original, VANOS, brida, termostato y servomotor Valvetronic; la interfaz muestra cada una como rango ±25% y etiqueta genuino BMW o aftermarket. BMC es una referencia comparable para admisión deportiva, no una prueba de compatibilidad exacta.
+- Se retiraron los precios de Febi y CARMOTION tomados de AUTODOC tras comprobar su aviso sobre reproducción de datos. Los enlaces de búsqueda por OEM siguen disponibles; no hay precio vivo.
 - El catálogo y el esquema limitan las observaciones de precio a España (ES) y euros (EUR). Otras propuestas indican precio pendiente hasta localizar una referencia española comparable.
 - Las cifras heredadas sin fuente siguen ocultas: la build marca precios no cubiertos como pendientes. Los rangos comerciales se basan en ofertas españolas fechadas; pares, tiempos, rendimientos y juicios ITV todavía no se publican como hechos verificados.
 - La build muestra “compatibilidad sin evaluar” mientras no existan reglas con fuentes para esta configuración.
