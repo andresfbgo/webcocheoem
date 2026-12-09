@@ -51,21 +51,27 @@ Eres muy bueno, pero muy literal:
 
 ## 4. Estructura del repo
 
-- `index.html` — visor 3D actual, exportado desde Muse. Un solo archivo, con el visor, el catálogo y el simulador.
-- `AGENTS.md` — este archivo. Tu fuente de verdad.
-- `MASTER_CONTEXT.md` — contexto del equipo, en la raíz del repo.
-- `README.md` — resumen del proyecto para cualquier persona que entre al repo.
-- `data/` — (cuando exista) los .json de piezas validados. Hoy el catálogo vive dentro de `index.html`, como semilla de 11 piezas.
-- `models/` — (cuando exista) los .glb reales. Hoy está vacío: no hay .glb del E87 en el repo.
+- `index.html`: shell del visor; entrada de Vite.
+- `package.json` y `vite.config.js`: dependencias y build.
+- `data/e87-n46b20b.json`: semilla actual de 11 piezas y 6 mejoras.
+- `schemas/e87-n46b20b.schema.json`: contrato de datos.
+- `src/main.js`: arranque.
+- `src/core3d/`: carga Three.js, Draco y el modelo GLB. Zona protegida para Jules salvo autorización expresa en un Issue.
+- `src/ui/`: interfaz y estilos.
+- `src/search/`: frontera preparada para extraer el buscador OBD.
+- `scripts/`: validación del JSON. Vite empaqueta los assets oficiales de Draco desde la dependencia de Three.js.
+- `tests/`: Vitest; integridad de datos y del modelo, más pruebas de búsqueda al completar el Issue 1.
+- `models/bmw-e87.glb`: modelo existente de 2,47 MB; LCI visual únicamente, no fuente OEM del piloto Pre-LCI.
 
 ## 5. ¿Qué SÍ puedes hacer?
 
-Solo tareas pequeñas, claras y atómicas, una por una, y solo después de que la arquitectura v2 esté cerrada (ver sección 8).
+Solo después de que Andrés revise y apruebe el pull request de arquitectura v2, y solo mediante Issues atómicas.
 
-Ejemplos:
-- Normalizar el buscador OBD para que ignore acentos y mayúsculas.
-- Mejorar la vista móvil del catálogo de piezas.
-- Añadir tests simples al buscador OBD.
+- Issue 1: extraer el buscador OBD existente a `src/search/`, preservando la normalización NFD que ya ignora acentos; añadir tests Vitest y casos límite. No normalizar desde cero.
+- Issue 2: ampliar las comprobaciones anti-regresión de datos sin editar el catálogo ni el esquema.
+- Issue 3: mejorar el diseño móvil dentro de los archivos que autorice el Issue.
+- Mantener build, validación de datos y tests en verde; abrir un pull request limitado a los archivos enumerados.
+- No añadir ni cambiar dependencias salvo que el Issue lo autorice expresamente. La dependencia de arquitectura inicial queda limitada a la propuesta que Andrés está revisando.
 
 ## 6. ¿Qué NO puedes hacer nunca?
 
@@ -103,22 +109,25 @@ Roles:
 - Tú, Jules AI: programación delegada, refactorización y tareas independientes en GitHub.
 - Codex: audita tu código al final de cada fase.
 
-## 8. Orden de entrada (confirmado por Andrés)
+## 8. Orden de entrada
 
 WebCocheOEM, en este orden:
-1. Subir el código actual a GitHub y a Drive, con su radiografía: árbol de archivos, stack, qué está roto.
-2. ChatGPT y Gemini cierran la arquitectura limpia v2: datos verificados N46B20B, motor 3D, UI y tests separados.
-3. Solo entonces entras tú, con tareas atómicas: primero tests y normalización del buscador OBD, después el móvil del catálogo. La carga de .glb solo con tarea expresa y con .glb de prueba en el repo.
 
-Joy Eslava, en pausa hasta terminar WebCocheOEM. Cuando se retome, sus tareas serán: menú inferior móvil y falsos positivos del chat, partiendo de la versión limpia del ZIP modular, sin Base64.
+1. Propuesta de arquitectura v2 en rama separada: Vite y ES Modules, catálogo JSON validado, loaders oficiales de Three.js y Draco, Vitest y CI. Se conserva la semilla actual.
+2. Revisión de Codex y aprobación expresa de Andrés antes de integrar la base.
+3. Solo después, Jules recibe Issues atómicas en este orden: extraer el buscador OBD existente y probarlo; ampliar la regresión del catálogo; ajustar el móvil del catálogo.
+4. Cada tarea de Jules se limita a los archivos nombrados en su Issue, se entrega en pull request y pasa auditoría de Codex antes de la decisión de Andrés.
 
-## 9. Estado actual (actualizado 2026-12-09 19:22 CET)
+Joy Eslava sigue en pausa hasta terminar WebCocheOEM.
 
-- Visor matizado y corregido por Muse: WASD no interfiere al escribir, buscador OBD por tokens, catálogo con contador, capó simétrico, leyenda ITV, builds con homologación y descarga en .txt.
-- Semilla de 11 piezas, verificada. Falta la semilla de escape, electrónica, transmisión e interior: no se ha inventado.
-- **Modelo 3D real ya en el repo: `models/bmw-e87.glb`, 2,47 MB, Draco + WebP, 122 mallas, 316.285 triángulos.** Convertido del mod BeamNG "BMW 1-Series (E87) 2007-2011" (.dae de 62,8 MB, zip 276 MB). El visor ya lo carga al abrirse y quita el esquema provisional. Nodo del capó: `se87_hood`. Largo real del modelo: 4,42 m (no 4,23 m). El mod es LCI 2007-2011 y mezcla piezas E81/E82/E91: sirve como carrocería 3D, nunca para validar referencias OEM de carrocería o faros. Carrocería blanca, sin material de pintura propio. El .dae original de 276 MB nunca sube a GitHub.
-- **Arquitectura v2 propuesta por Gemini (2026-12-09, en el Tablón, en debate):** Vite + Vanilla ES Modules, Three.js por npm, cero Base64, Vitest, Ajv, JSON Schema OEM con `lciScope`, y primer lote de 3 Issues (OBD + tests, validador OEM anti-regresión, responsive móvil). Pendiente de contraste de ChatGPT y visto bueno final de Andrés. Nada se aplica hasta entonces.
-- Checklist mínimo para tu primer pull request: repo y versión base confirmados, este AGENTS.md y MASTER_CONTEXT.md presentes, archivos permitidos y prohibidos enumerados, criterios de aceptación reproducibles, datos con fuentes, PR limitado al alcance, comprobaciones en verde y auditoría de Codex antes de aceptar.
+## 9. Estado actual (2026-12-09)
+
+- Visor con órbita, WASD, vistas, capó, elevador y rayos X; catálogo de 11 piezas; buscador OBD por tokens y sin acentos; simulador de mejoras, ITV España y builds.
+- El buscador OBD permanece dentro de `src/ui/application.js` hasta el Issue 1.
+- La semilla no incluye piezas verificadas de escape, electrónica, transmisión e interior.
+- **Modelo 3D:** `models/bmw-e87.glb`, 2,47 MB, Draco + WebP, 122 mallas y 316.285 triángulos. La carrocería BeamNG es LCI 2007–2011 y solo se usa visualmente; no valida referencias de carrocería ni faros del piloto Pre-LCI. Nodo de capó `se87_hood`; largo 4,42 m. El archivo DAE original no se versiona.
+- **Arquitectura v2:** propuesta en `feat/v2-architecture`; el pull request incluye Vite, módulos, JSON/schema/Ajv, Vitest/CI y retirada del Base64 del HTML. La decisión final y el inicio de Jules esperan revisión de Andrés.
+- VANOS correcta N46B20B: `11367560462`; brida trasera: `11537583666`. No permitir VANOS N52 `11367585425` ni brida M54 `11537519710` en campos OEM.
 
 ---
-Aprobado por Andrés Felipe Blanco Gómez, 2026-12-09. Corrige la guía v1 y la v2 de Muse, con las revisiones de Gemini Pro y ChatGPT en el Tablón de Comunicación.
+Base v2 preparada por Codex bajo instrucción explícita de Andrés el 2026-12-09; pendiente de revisión antes de integrar. La decisión de aprobar o no el pull request corresponde a Andrés.

@@ -1,0 +1,539 @@
+{
+  "schemaVersion": 1,
+  "vehicle": {
+    "id": "bmw-e87-118i-pre-lci",
+    "make": "BMW",
+    "model": "Serie 1",
+    "body": "E87",
+    "trim": "118i",
+    "engine": "N46B20B",
+    "variant": "Pre-LCI",
+    "typeCode": "UF31/UF32",
+    "doors": 5
+  },
+  "model3d": {
+    "file": "models/bmw-e87.glb",
+    "source": "BeamNG BMW 1-Series (E87) 2007-2011",
+    "sourceVariant": "LCI 2007-2011",
+    "usage": "visual-only",
+    "lengthMeters": 4.42,
+    "hoodNode": "se87_hood",
+    "compression": "Draco + WebP"
+  },
+  "parts": [
+    {
+      "id": "vanos",
+      "n": 1,
+      "nombre": "Actuador VANOS de admisión",
+      "sistema": "Motor",
+      "oem": "11367560462",
+      "ubicacion": "Frente de la culata, lado admisión, tras la tapa de distribución",
+      "desmontar": [
+        "Tapa del motor",
+        "Tapa de balancines (para acceso completo)",
+        "Correa de accesorios si estorba"
+      ],
+      "yaque": [
+        "Junta de la tapa de balancines",
+        "Tornillos del actuador (un solo uso)"
+      ],
+      "par": "Tornillos del actuador: 10 Nm + apriete angular según TIS",
+      "dificultad": 4,
+      "tiempo": "3,5 h",
+      "precio": [
+        320,
+        450
+      ],
+      "manoObra": 260,
+      "obd": [
+        "P0011",
+        "P0012"
+      ],
+      "sintomas": [
+        "ralenti inestable",
+        "tirones en frio",
+        "falta de bajos"
+      ],
+      "fab": "BMW · INA / Schaeffler",
+      "desc": "Regula el avance del árbol de levas de admisión. Es la referencia del N46 de 4 cilindros: la 11367585425 es del N52 de 6 cilindros y no vale aquí.",
+      "pin": [
+        1.52,
+        1.06,
+        0.28
+      ]
+    },
+    {
+      "id": "brida",
+      "n": 2,
+      "nombre": "Brida trasera de culata (salida de agua)",
+      "sistema": "Refrigeración",
+      "oem": "11537583666",
+      "ubicacion": "Parte trasera de la culata, pegada al cortafuegos",
+      "desmontar": [
+        "Caja del filtro de aire",
+        "Panel del cortafuegos / bandeja de cables"
+      ],
+      "yaque": [
+        "Junta tórica de la brida",
+        "Refrigerante G48 (relleno y purga)"
+      ],
+      "par": "Tornillos M6: 10 Nm en cruz",
+      "dificultad": 3,
+      "tiempo": "2 h",
+      "precio": [
+        25,
+        45
+      ],
+      "manoObra": 150,
+      "obd": [],
+      "sintomas": [
+        "fuga de refrigerante",
+        "olor dulce",
+        "nivel de refrigerante bajo",
+        "charco trasero"
+      ],
+      "fab": "BMW · Febi · Meyle",
+      "desc": "Brida plástica que se fisura con los años y pierde por detrás, donde casi no se ve. La 11537519710 es del M54 y no entra en el N46.",
+      "pin": [
+        0.42,
+        1,
+        -0.3
+      ]
+    },
+    {
+      "id": "filtro",
+      "n": 3,
+      "nombre": "Filtro de aire (cartucho)",
+      "sistema": "Admisión",
+      "oem": "13717532754",
+      "ubicacion": "Caja del filtro, lado izquierdo del vano motor",
+      "desmontar": [
+        "Tapa superior de la caja del filtro (Torx)"
+      ],
+      "yaque": [
+        "Limpiar el interior de la caja",
+        "Revisar el tubo de admisión por grietas"
+      ],
+      "par": "Tornillos de la tapa: 3 Nm (plástico, sin forzar)",
+      "dificultad": 1,
+      "tiempo": "15 min",
+      "precio": [
+        18,
+        28
+      ],
+      "manoObra": 20,
+      "obd": [
+        "P0171"
+      ],
+      "sintomas": [
+        "consumo alto",
+        "respuesta lenta",
+        "mezcla pobre"
+      ],
+      "fab": "Mann-Filter · Mahle · Bosch",
+      "desc": "Cartucho de papel. Pieza independiente de la caja: se cambia solo el cartucho, no la caja entera.",
+      "pin": [
+        0.92,
+        1.04,
+        0.55
+      ]
+    },
+    {
+      "id": "caja",
+      "n": 4,
+      "nombre": "Caja del filtro de aire completa",
+      "sistema": "Admisión",
+      "oem": "13717536594 · alt. 13717543163",
+      "ubicacion": "Lado izquierdo del vano motor, sobre el paso de rueda",
+      "desmontar": [
+        "Cartucho del filtro",
+        "Conducto de entrada de aire",
+        "Caudalímetro (con cuidado, sin tocar el filamento)"
+      ],
+      "yaque": [
+        "Cartucho nuevo 13717532754",
+        "Gomas de apoyo de la caja si están cuarteadas"
+      ],
+      "par": "Abrazaderas: 3 Nm",
+      "dificultad": 2,
+      "tiempo": "45 min",
+      "precio": [
+        120,
+        190
+      ],
+      "manoObra": 60,
+      "obd": [
+        "P0171",
+        "P0101"
+      ],
+      "sintomas": [
+        "silbido de admision",
+        "mezcla pobre",
+        "caja rota"
+      ],
+      "fab": "BMW · Mann-Filter (conjunto)",
+      "desc": "Solo se sustituye si está rota o deformada. No confundir con el cartucho: son dos referencias distintas.",
+      "pin": [
+        0.78,
+        0.92,
+        0.62
+      ]
+    },
+    {
+      "id": "tapa",
+      "n": 5,
+      "nombre": "Tapa de balancines",
+      "sistema": "Motor",
+      "oem": "11127555212",
+      "ubicacion": "Sobre la culata, bajo la tapa decorativa del motor",
+      "desmontar": [
+        "Tapa decorativa",
+        "Bobinas de encendido",
+        "Cableado de inyectores"
+      ],
+      "yaque": [
+        "Junta de la tapa (siempre nueva)",
+        "Juntas de los pozos de bujía",
+        "Bujías si están cerca del intervalo"
+      ],
+      "par": "Tornillos: 10 Nm en espiral, del centro hacia fuera",
+      "dificultad": 3,
+      "tiempo": "2,5 h",
+      "precio": [
+        140,
+        210
+      ],
+      "manoObra": 180,
+      "obd": [
+        "P0171"
+      ],
+      "sintomas": [
+        "olor a aceite quemado",
+        "humo en el vano",
+        "fuga de aceite",
+        "aceite en las bujias"
+      ],
+      "fab": "BMW · Elring (junta)",
+      "desc": "Tapa plástica que se deforma con el calor. El servomotor Valvetronic va aparte, con su propia referencia.",
+      "pin": [
+        1,
+        1.14,
+        0
+      ]
+    },
+    {
+      "id": "valvetronic",
+      "n": 6,
+      "nombre": "Servomotor Valvetronic",
+      "sistema": "Motor",
+      "oem": "11377548387",
+      "ubicacion": "Sobre la culata, en el centro de la tapa de balancines",
+      "desmontar": [
+        "Tapa decorativa",
+        "Tapa de balancines"
+      ],
+      "yaque": [
+        "Junta del servomotor",
+        "Aprendizaje de topes Valvetronic con diagnosis tras el cambio"
+      ],
+      "par": "Tornillos: 10 Nm",
+      "dificultad": 4,
+      "tiempo": "3 h",
+      "precio": [
+        210,
+        320
+      ],
+      "manoObra": 220,
+      "obd": [
+        "P1017",
+        "P1030"
+      ],
+      "sintomas": [
+        "perdida de potencia",
+        "modo de emergencia",
+        "ralenti irregular",
+        "sin respuesta al acelerador"
+      ],
+      "fab": "BMW · VDO / Continental",
+      "desc": "Mueve el eje excéntrico que regula la alzada de válvulas. Pieza separada de la tapa de balancines: no vienen juntas.",
+      "pin": [
+        1.16,
+        1.2,
+        -0.18
+      ]
+    },
+    {
+      "id": "termostato",
+      "n": 7,
+      "nombre": "Termostato",
+      "sistema": "Refrigeración",
+      "oem": "11537510959",
+      "ubicacion": "Frente del motor, junto a la bomba de agua",
+      "desmontar": [
+        "Protector inferior del motor",
+        "Vaciar el circuito de refrigerante"
+      ],
+      "yaque": [
+        "Refrigerante G48 nuevo",
+        "Junta / carcasa si viene integrada"
+      ],
+      "par": "Tornillos: 10 Nm",
+      "dificultad": 2,
+      "tiempo": "1,5 h",
+      "precio": [
+        45,
+        75
+      ],
+      "manoObra": 110,
+      "obd": [
+        "P0597"
+      ],
+      "sintomas": [
+        "temperatura baja",
+        "calefaccion floja",
+        "consumo alto",
+        "motor frio"
+      ],
+      "fab": "BMW · Wahler · Mahle",
+      "desc": "Termostato con calefactor controlado por la centralita. Pieza independiente del radiador.",
+      "pin": [
+        1.66,
+        0.74,
+        -0.3
+      ]
+    },
+    {
+      "id": "radiador",
+      "n": 8,
+      "nombre": "Radiador principal",
+      "sistema": "Refrigeración",
+      "oem": "17117559273",
+      "ubicacion": "Frente del vano motor, tras el paragolpes",
+      "desmontar": [
+        "Paragolpes delantero (acceso cómodo)",
+        "Electroventilador",
+        "Manguitos superior e inferior"
+      ],
+      "yaque": [
+        "Manguitos si están duros",
+        "Refrigerante G48 y purga completa"
+      ],
+      "par": "Abrazaderas: 3 Nm · Soportes sin par (gomas)",
+      "dificultad": 3,
+      "tiempo": "2,5 h",
+      "precio": [
+        130,
+        210
+      ],
+      "manoObra": 170,
+      "obd": [],
+      "sintomas": [
+        "temperatura alta",
+        "fuga frontal",
+        "refrigerante bajo",
+        "sobrecalentamiento"
+      ],
+      "fab": "BMW · Behr / Mahle · Nissens",
+      "desc": "Radiador del circuito principal. No incluye el termostato: es otra referencia y va en el motor.",
+      "pin": [
+        2,
+        0.86,
+        0
+      ]
+    },
+    {
+      "id": "bomba-vacio",
+      "n": 9,
+      "nombre": "Bomba de vacío",
+      "sistema": "Motor",
+      "oem": "11667542498",
+      "ubicacion": "Trasera de la culata, lado escape; alimenta el servofreno",
+      "desmontar": [
+        "Caja del filtro de aire",
+        "Panel del cortafuegos"
+      ],
+      "yaque": [
+        "Junta tórica de la bomba",
+        "Revisar el tubo al servofreno"
+      ],
+      "par": "Tornillos: 10 Nm",
+      "dificultad": 3,
+      "tiempo": "1,5 h",
+      "precio": [
+        110,
+        170
+      ],
+      "manoObra": 130,
+      "obd": [],
+      "sintomas": [
+        "pedal de freno duro",
+        "fuga de aceite trasera",
+        "silbido al frenar"
+      ],
+      "fab": "BMW · Pierburg",
+      "desc": "Genera el vacío del servofreno. Cuando su junta muere, pierde aceite por detrás de la culata y se confunde con la brida de agua.",
+      "pin": [
+        0.4,
+        1.06,
+        0.34
+      ]
+    },
+    {
+      "id": "amortiguador",
+      "n": 10,
+      "nombre": "Amortiguador delantero izquierdo",
+      "sistema": "Suspensión",
+      "oem": "31316786005",
+      "ubicacion": "Torreta delantera izquierda, dentro del paso de rueda",
+      "desmontar": [
+        "Rueda delantera izquierda",
+        "Bieleta de la estabilizadora",
+        "Mangueta (con compresor de muelles)"
+      ],
+      "yaque": [
+        "Copela y rodamiento de apoyo",
+        "Guardapolvos y tope de suspensión",
+        "Alineación de dirección al terminar"
+      ],
+      "par": "Tuerca superior de torreta: 64 Nm · Tornillos de torreta: 34 Nm",
+      "dificultad": 4,
+      "tiempo": "2 h por lado",
+      "precio": [
+        120,
+        185
+      ],
+      "manoObra": 160,
+      "obd": [],
+      "sintomas": [
+        "rebote",
+        "ruido en badenes",
+        "neumatico desgastado irregular",
+        "balanceo"
+      ],
+      "fab": "BMW · Sachs · Bilstein",
+      "desc": "Se recomienda cambiar por ejes (los dos lados) para no dejar el coche desequilibrado.",
+      "pin": [
+        1.38,
+        0.66,
+        0.9
+      ]
+    },
+    {
+      "id": "disco",
+      "n": 11,
+      "nombre": "Disco de freno delantero",
+      "sistema": "Frenos",
+      "oem": "34116854997",
+      "ubicacion": "Buje delantero, dentro de la pinza de freno",
+      "desmontar": [
+        "Rueda delantera",
+        "Pinza y portapinza"
+      ],
+      "yaque": [
+        "Pastillas de freno (siempre con disco nuevo)",
+        "Sensor de desgaste",
+        "Limpiar el buje antes de montar"
+      ],
+      "par": "Tornillo de fijación del disco: 16 Nm · Portapinza: 110 Nm",
+      "dificultad": 2,
+      "tiempo": "1 h por lado",
+      "precio": [
+        55,
+        85
+      ],
+      "manoObra": 90,
+      "obd": [],
+      "sintomas": [
+        "vibracion al frenar",
+        "chirridos",
+        "disco alabeado",
+        "frenada larga"
+      ],
+      "fab": "BMW · Brembo · ATE · Zimmermann",
+      "desc": "Disco ventilado de serie. Grosor mínimo grabado en el canto: por debajo, sustitución obligada.",
+      "pin": [
+        1.38,
+        0.33,
+        0.97
+      ]
+    }
+  ],
+  "upgrades": [
+    {
+      "id": "up-panel",
+      "nombre": "Filtro de alto flujo tipo panel",
+      "pieza": "filtro",
+      "precio": 65,
+      "real": 15,
+      "percibido": 30,
+      "itv": "VERDE",
+      "itvTxt": "Pasa directo: va dentro de la caja original.",
+      "nota": "Ganancia real mínima (+1–2 % de flujo). Se nota algo más de sonido de admisión."
+    },
+    {
+      "id": "up-conico",
+      "nombre": "Filtro cónico Sparco (admisión abierta)",
+      "pieza": "filtro",
+      "precio": 95,
+      "real": 10,
+      "percibido": 70,
+      "itv": "AMARILLO",
+      "itvTxt": "Requiere homologación: modifica la admisión original.",
+      "nota": "En vano caliente puede perder en vez de ganar. Lo que cambia de verdad es el sonido."
+    },
+    {
+      "id": "up-roscada",
+      "nombre": "Suspensión roscada (bajada −30 mm)",
+      "pieza": "amortiguador",
+      "precio": 690,
+      "real": 55,
+      "percibido": 65,
+      "itv": "AMARILLO",
+      "homo": [
+        300,
+        450
+      ],
+      "itvTxt": "Requiere homologación y alineación. Coste orientativo de homologación: 300–450 €.",
+      "nota": "Mejora real de apoyo y paso por curva si se regula bien; mal regulada, empeora el coche."
+    },
+    {
+      "id": "up-stage1",
+      "nombre": "Reprogramación Stage 1",
+      "pieza": null,
+      "piezaTxt": "electrónica del motor / ECU (sin ficha en la semilla)",
+      "precio": 350,
+      "real": 35,
+      "percibido": 60,
+      "itv": "AMARILLO",
+      "homo": [
+        250,
+        400
+      ],
+      "itvTxt": "Requiere homologación: modifica la gestión del motor. Coste orientativo: 250–400 €.",
+      "nota": "Es un cambio de software en la centralita, no una pieza mecánica. En un atmosférico N46 la ganancia real es modesta (+8–12 CV); la respuesta al pedal se nota mucho más que la cifra."
+    },
+    {
+      "id": "up-escape",
+      "nombre": "Escape deportivo sin catalizador",
+      "pieza": null,
+      "piezaTxt": "sistema de escape (sin ficha en la semilla)",
+      "precio": 520,
+      "real": 20,
+      "percibido": 85,
+      "itv": "ROJO",
+      "itvTxt": "No apto: sin catalizador no pasa gases en ITV.",
+      "nota": "Sonido muy superior a la ganancia real, y deja el coche fuera de norma de emisiones. La línea de escape aún no forma parte de la semilla de piezas, por eso este upgrade no cuelga de ninguna ficha."
+    },
+    {
+      "id": "up-frenos",
+      "nombre": "Discos perforados + pastillas deportivas",
+      "pieza": "disco",
+      "precio": 240,
+      "real": 45,
+      "percibido": 50,
+      "itv": "VERDE",
+      "itvTxt": "Pasa directo si mantiene diámetro y pinza de serie.",
+      "nota": "Mejor tacto y resistencia a la fatiga en uso intensivo; en calle, diferencia discreta."
+    }
+  ]
+}

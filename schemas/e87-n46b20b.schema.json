@@ -1,0 +1,292 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "WebCocheOEM BMW E87 118i N46B20B catalog",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "vehicle",
+    "model3d",
+    "parts",
+    "upgrades"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "vehicle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "make",
+        "model",
+        "body",
+        "trim",
+        "engine",
+        "variant",
+        "typeCode",
+        "doors"
+      ],
+      "properties": {
+        "id": {
+          "const": "bmw-e87-118i-pre-lci"
+        },
+        "make": {
+          "const": "BMW"
+        },
+        "model": {
+          "const": "Serie 1"
+        },
+        "body": {
+          "const": "E87"
+        },
+        "trim": {
+          "const": "118i"
+        },
+        "engine": {
+          "const": "N46B20B"
+        },
+        "variant": {
+          "const": "Pre-LCI"
+        },
+        "typeCode": {
+          "type": "string",
+          "enum": [
+            "UF31",
+            "UF32",
+            "UF31/UF32"
+          ]
+        },
+        "doors": {
+          "const": 5
+        }
+      }
+    },
+    "model3d": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "file",
+        "source",
+        "sourceVariant",
+        "usage",
+        "lengthMeters",
+        "hoodNode",
+        "compression"
+      ],
+      "properties": {
+        "file": {
+          "const": "models/bmw-e87.glb"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sourceVariant": {
+          "const": "LCI 2007-2011"
+        },
+        "usage": {
+          "const": "visual-only"
+        },
+        "lengthMeters": {
+          "const": 4.42
+        },
+        "hoodNode": {
+          "const": "se87_hood"
+        },
+        "compression": {
+          "const": "Draco + WebP"
+        }
+      }
+    },
+    "parts": {
+      "type": "array",
+      "minItems": 11,
+      "maxItems": 11,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "n",
+          "nombre",
+          "sistema",
+          "oem",
+          "ubicacion",
+          "desmontar",
+          "yaque",
+          "par",
+          "dificultad",
+          "tiempo",
+          "precio",
+          "manoObra",
+          "obd",
+          "sintomas",
+          "fab",
+          "desc",
+          "pin"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "n": {
+            "type": "integer"
+          },
+          "nombre": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sistema": {
+            "type": "string",
+            "minLength": 1
+          },
+          "oem": {
+            "type": "string",
+            "minLength": 1
+          },
+          "ubicacion": {
+            "type": "string"
+          },
+          "desmontar": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "yaque": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "par": {
+            "type": "string"
+          },
+          "dificultad": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "tiempo": {
+            "type": "string"
+          },
+          "precio": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "manoObra": {
+            "type": "number",
+            "minimum": 0
+          },
+          "obd": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "sintomas": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "fab": {
+            "type": "string"
+          },
+          "desc": {
+            "type": "string"
+          },
+          "pin": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": {
+              "type": "number"
+            }
+          }
+        }
+      }
+    },
+    "upgrades": {
+      "type": "array",
+      "minItems": 6,
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "nombre",
+          "pieza",
+          "precio",
+          "real",
+          "percibido",
+          "itv",
+          "itvTxt",
+          "nota"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "nombre": {
+            "type": "string",
+            "minLength": 1
+          },
+          "pieza": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "precio": {
+            "type": "number",
+            "minimum": 0
+          },
+          "real": {
+            "type": "number",
+            "minimum": 0
+          },
+          "percibido": {
+            "type": "number",
+            "minimum": 0
+          },
+          "itv": {
+            "type": "string",
+            "enum": [
+              "VERDE",
+              "AMARILLO",
+              "ROJO"
+            ]
+          },
+          "itvTxt": {
+            "type": "string"
+          },
+          "nota": {
+            "type": "string"
+          },
+          "homo": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "piezaTxt": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

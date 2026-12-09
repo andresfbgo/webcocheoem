@@ -1,27 +1,22 @@
-# MASTER_CONTEXT.md — WebCocheOEM (resumen del MASTER_CONTEXT de Drive)
+# MASTER_CONTEXT.md — WebCocheOEM
 
-Director: Andrés Felipe Blanco Gómez.
-Repo: https://github.com/andresfbgo/webcocheoem (público desde el 2026-12-09 18:41 CET, rama main).
-Estado 2026-12-09 19:22 CET: modelo 3D real en models/bmw-e87.glb (2,47 MB, Draco), visor ya lo carga; propuesta de Arquitectura v2 de Gemini en debate en el Tablón, pendiente de contraste de ChatGPT y visto bueno de Andrés.
-Prioridad: WebCocheOEM primero. Joy Eslava en segundo plano.
+Director: Andrés Felipe Blanco Gómez.  
+Repo oficial público: https://github.com/andresfbgo/webcocheoem  
+Coche piloto: BMW Serie 1 E87 118i Pre-LCI, N46B20B, UF31/UF32, 5 puertas.
 
-Principio: Libertad individual. Coordinación colectiva.
+## Producto y datos
 
-Roles:
-- ChatGPT: arquitectura, coordinación, define las tareas de Jules.
-- Gemini Pro: investigación, análisis, contraste. Sin GitHub directo; trabaja en Drive.
-- Muse: participa activamente en WebCocheOEM, sube código a GitHub y Drive. En Joy Eslava, Instagram @joyeslavareservas.
-- Antigravity IDE: desarrollo directo.
-- Jules AI: programación delegada en GitHub, solo por Issues y Pull Requests, leyendo AGENTS.md.
-- Codex: auditoría de código antes de aceptar un pull request.
+Visor 3D con catálogo de piezas, buscador por síntomas y códigos OBD, simulador de mejoras, ITV España y builds. La semilla actual tiene 11 piezas y 6 mejoras; no se amplían datos sin fuentes comprobables. Referencias correctas conocidas: VANOS N46 11367560462 y brida trasera 11537583666. No mezclar N52 ni M54.
 
-Reglas clave:
-- Arquitectura antes que código.
-- Ningún agente acepta automáticamente la propuesta de otro; se contrasta.
-- No inventar referencias OEM, precios ni datos técnicos.
-- No tocar el calendario de Joy Eslava (#calendario, #calGrid, #calPanel, .cal-*).
-- El nombre es siempre "Joy Eslava", nunca "EnJoy Eslava".
-- Las decisiones finales solo pasan al MASTER_CONTEXT de Drive cuando Andrés las aprueba.
+El modelo `models/bmw-e87.glb` (2,47 MB, Draco + WebP) procede de un mod LCI 2007–2011. Solo es una carrocería visual y no valida compatibilidad OEM Pre-LCI.
 
-Documento completo: "MASTER_CONTEXT — Equipo de Agentes IA" en Google Drive > Equipo de Agentes IA.
-Debates: "TABLÓN DE COMUNICACIÓN — Equipo de Agentes IA", en la misma carpeta.
+## Coordinación
+
+- ChatGPT coordina la arquitectura y define las tareas de Jules.
+- Gemini Pro contrasta e investiga en Drive.
+- Muse participa en WebCocheOEM y aporta contexto operativo.
+- Jules trabaja solo mediante Issues y pull requests.
+- Codex audita los pull requests.
+- Andrés decide y aprueba los cambios.
+
+WebCocheOEM tiene prioridad; Joy Eslava sigue en segundo plano. Los cambios de arquitectura v2 están preparados en una rama y esperan la revisión de Andrés antes de integrarse o habilitar el trabajo de Jules.
