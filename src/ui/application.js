@@ -297,6 +297,7 @@ document.getElementById('itvQueryForm').addEventListener('submit',function(e){
   var docs=Array.from(document.querySelectorAll('input[name="itvDocs"]:checked')).map(function(input){return input.value;});
   var lines=[
     "CONSULTA PREVIA SOBRE UNA MODIFICACIÓN — WebCocheOEM",
+    "Fecha de preparación: "+new Date().toLocaleDateString('es-ES'),
     "Vehículo indicado: BMW Serie 1 E87 118i Pre-LCI · N46B20B · UF31/UF32 · 5 puertas",
     "Identificación manual: confirmar variante y aplicación por VIN con la estación ITV o el servicio consultado.",
     "",
@@ -306,7 +307,7 @@ document.getElementById('itvQueryForm').addEventListener('submit',function(e){
     "Descripción del cambio respecto al vehículo de serie:",
     description,
     "",
-    "Documentación disponible: "+(docs.length?docs.join("; "):"no indicada"),
+    "Documentación disponible: "+(docs.length?docs.join("; "):"no he indicado documentación disponible"),
     "",
     "Preguntas para la estación ITV o el servicio de homologación:",
     "1. ¿Este cambio concreto se considera reforma para esta variante y qué código del Manual de Reformas se aplica?",
