@@ -24,6 +24,20 @@ function sourceMarkup(record,claim){
   if(!sources.length)return '<span class="small">Sin fuente registrada.</span>';
   return '<ul class="source-list">'+sources.map(function(source){return '<li><a href="'+source.url+'" target="_blank" rel="noopener noreferrer">'+source.label+'</a> · consulta '+source.checkedAt+'</li>';}).join('')+'</ul>';
 }
+function verifiedPriceMarkup(record){
+  var sources=sourcesFor(record,"price").filter(function(source){return source.price;});
+  if(!sources.length)return '<p class="small">Precio genuino con fuente y fecha: pendiente.</p>';
+  return '<ul class="source-list">'+sources.map(function(source){
+    var price=source.price;
+    var amount=new Intl.NumberFormat("en-GB",{style:"currency",currency:price.currency}).format(price.amount);
+    var type=price.productType==="genuine-bmw"?"recambio genuino BMW":price.productType==="oe-equivalent"?"equivalente OE":"aftermarket";
+    return '<li><strong>'+amount+'</strong> · '+type+' · mercado '+price.market+(price.vatIncluded?" · IVA incluido":"")+' · consulta '+source.checkedAt+' · <a href="'+source.url+'" target="_blank" rel="noopener noreferrer">'+source.label+'</a></li>';
+  }).join('')+'</ul><p class="small">Precio publicado por la tienda británica; puede cambiar y no equivale a una cotización en España.</p>';
+}
+function auditLabel(record){
+  var claims=new Set();(record.sources||[]).forEach(function(source){source.supports.forEach(function(claim){claims.add(claim);});});
+  return claims.has("reference")&&claims.has("vehicle-fitment")?"fuentes parciales":"pendiente de auditoría";
+}
 function retailerMarkup(part){
   var links=buildRetailerSearchLinks(part.oem,part.nombre);
   if(!links.length)return '<p class="small">La ficha no contiene una referencia que pueda buscarse en tiendas.</p>';
@@ -50,7 +64,7 @@ function renderList(){
     return toks.every(function(t){return hay.indexOf(t)>=0;});
   }).forEach(function(p){shown++;
     var b=document.createElement('button');b.className="partbtn";b.setAttribute('aria-current',p.id===selectedId?"true":"false");
-    b.innerHTML='<span class="nm">'+p.n+'. '+p.nombre+'</span><span class="ref mono">'+p.oem+'</span> · <span class="ref">'+p.sistema+' · ficha pendiente de auditoría</span>';
+    b.innerHTML='<span class="nm">'+p.n+'. '+p.nombre+'</span><span class="ref mono">'+p.oem+'</span> · <span class="ref">'+p.sistema+' · '+auditLabel(p)+'</span>';
     b.addEventListener('click',function(){selectPart(p.id,true);});
     box.appendChild(b);
   });
@@ -71,8 +85,8 @@ function renderDetail(){
   h+='<dl class="kv"><dt>Sistema</dt><dd>'+p.sistema+'</dd><dt>Ubicación</dt><dd>'+p.ubicacion+' <span class="small">(aproximada; sin plano de reparación verificado)</span></dd><dt>Referencia</dt><dd>'+sourceMarkup(p,"reference")+'</dd><dt>Aplicación</dt><dd>'+sourceMarkup(p,"vehicle-fitment")+'<span class="small">La aplicación del catálogo aún debe confirmarse con el VIN del vehículo.</span></dd></dl>';
   if(p.obd.length)h+='<p class="small"><strong>Códigos OBD de la semilla:</strong> <span class="mono">'+p.obd.join(' · ')+'</span></p>';
   h+='<p class="small">Síntomas de la semilla: '+p.sintomas.join(', ')+' · sirven para orientar una búsqueda, no para confirmar un diagnóstico.</p>';
-  h+='<h3>Comprar por referencia</h3><p class="small">Abre búsquedas actuales en tiendas; no hay precio en directo ni confirmación de compatibilidad. Verifica el OEM exacto y el VIN antes de comprar.</p>'+retailerMarkup(p);
-  h+='<p class="small">La ficha conserva precios y datos de montaje heredados, pero no tienen fuente y fecha registradas. Se ocultan hasta auditarlos.</p>';
+  h+='<h3>Precio original y búsquedas en tienda</h3>'+verifiedPriceMarkup(p)+'<p class="small">Las búsquedas de AUTODOC y Amazon son actuales, pero pueden devolver recambio aftermarket y no confirman compatibilidad. Verifica el OEM exacto y el VIN antes de comprar.</p>'+retailerMarkup(p);
+  h+='<p class="small">Los precios heredados de la semilla siguen ocultos: no tienen fuente y fecha registradas. Solo se muestra un importe cuando tiene proveedor, moneda y fecha.</p>';
   h+='<h3>Guía de reparación</h3><p class="data-warning">Todavía no hay instrucciones de desmontaje, pares de apriete, tiempos ni lista de herramientas vinculados a un manual de taller verificable para este perfil. No uses los valores heredados como instrucciones de reparación.</p>';
   h+='<p class="small">Verificación externa: <a href="https://www.realoem.com/bmw/en/select" target="_blank" rel="noopener noreferrer">catálogo BMW por número de bastidor (últimos 7 caracteres)</a> · <a href="https://www.b-parts.com/es/faqs/el-recambio" target="_blank" rel="noopener noreferrer">por qué una búsqueda por matrícula no garantiza la compatibilidad</a>.</p>';
   h+='<div class="detail-actions"><button class="btn" id="addPartBtn">Añadir recambio a mi build</button></div>';

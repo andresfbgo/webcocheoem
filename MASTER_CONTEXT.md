@@ -27,7 +27,7 @@ La app actual es una base modular en Vite/ES Modules. Tiene catálogo semilla de
 
 ## Estado
 
-PR #1 (feat/v2-architecture) contiene la base modular y la primera fase: búsqueda OBD extraída, reglas de integridad, UI móvil ajustada, búsqueda de tiendas por OEM, fuentes iniciales y etiquetas para datos pendientes. Sigue abierto, sin integrar. La UI aún no consulta VIN/matrícula, no tiene precio en vivo y no ofrece instrucciones de reparación verificadas.
+PR #1 (feat/v2-architecture) contiene la base modular y la primera fase: búsqueda OBD extraída, reglas de integridad, UI móvil ajustada, búsquedas de tiendas por OEM y tres fichas con fuentes de aplicación. VANOS y termostato muestran el precio observado en BMW UK (GBP). Sigue abierto, sin integrar. La UI aún no consulta VIN/matrícula ni tiene precio en vivo o instrucciones de reparación verificadas.
 
 ## Orden de trabajo
 

@@ -23,6 +23,13 @@ describe("catálogo E87 N46B20B", () => {
     expect(oemReferences).not.toContain("11537519710");
   });
 
+  it("exige importe y moneda para toda fuente que respalde un precio", () => {
+    const invalid = structuredClone(catalog);
+    const thermostat = invalid.parts.find((part) => part.id === "termostato");
+    thermostat.sources[0].price = { amount: 111.8, currency: "GBP" };
+    expect(validateCatalog(invalid)).toBe(false);
+  });
+
   it("mantiene el GLB binario, comprimido con Draco y por debajo de 15 MB", () => {
     const glb = readFileSync(new URL("../models/bmw-e87.glb", import.meta.url));
     expect(glb.subarray(0, 4).toString("ascii")).toBe("glTF");

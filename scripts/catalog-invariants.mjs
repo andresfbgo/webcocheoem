@@ -12,6 +12,12 @@ export function findCatalogInvariantViolations(catalog) {
     for (const reference of FORBIDDEN_OEM_REFERENCES) {
       if (String(part.oem || "").includes(reference)) errors.push("Referencia OEM prohibida " + reference + " en " + part.id);
     }
+    for (const source of part.sources || []) {
+      const supportsPrice = source.supports?.includes("price");
+      if (supportsPrice && (!source.price || !Number.isFinite(source.price.amount) || !source.price.currency)) {
+        errors.push("Fuente de precio incompleta en " + part.id + ": falta importe o moneda.");
+      }
+    }
   }
 
   const upgradeIds = new Set();

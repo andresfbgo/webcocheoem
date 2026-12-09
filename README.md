@@ -10,7 +10,7 @@ El buscador OBD conserva la normalización NFD existente. La validación detecta
 
 La búsqueda por VIN/matrícula todavía no está conectada a un proveedor. Las instrucciones, tiempos, pares, precios y dictámenes ITV que no tienen fuente y fecha registradas aparecen como pendientes, no como datos de reparación o compra. El estado de la evidencia y las fases siguientes están en [ROADMAP.md](ROADMAP.md).
 
-Las referencias VANOS `11367560462` y brida trasera `11537583666` tienen fuentes de aplicación asociadas en el JSON. La compatibilidad final siempre debe confirmarse por VIN; las páginas comerciales no sustituyen al catálogo del fabricante.
+VANOS `11367560462`, termostato `11537510959` y brida trasera `11537583666` tienen fuentes de aplicación asociadas. VANOS y termostato muestran el último precio genuino observado en BMW UK, en GBP y con fecha; no es una cotización española. La compatibilidad final siempre debe confirmarse por VIN.
 
 ## Estructura
 

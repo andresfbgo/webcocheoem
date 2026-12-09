@@ -37,7 +37,7 @@ La app conserva 11 piezas y 6 modificaciones del catálogo semilla. Ajv valida l
 - El buscador OBD se extrajo a una función pura y conserva la normalización NFD existente.
 - El perfil del vehículo es manual y único. La UI no solicita VIN/matrícula mientras no haya un proveedor autorizado.
 - Las fichas pueden abrir búsquedas actuales por referencia OEM en AUTODOC y Amazon. No hay precios en vivo, afiliación ni garantía de compatibilidad.
-- Dos fichas tienen una fuente de aplicación enlazada (VANOS y brida trasera). Las demás siguen pendientes de auditoría.
+- Tres fichas tienen fuente de referencia/aplicación (VANOS, termostato y brida trasera); VANOS y termostato incluyen precio genuino observado en BMW UK, con fecha y moneda. Las demás siguen pendientes de auditoría.
 - Se ocultaron de la UI los precios, pares, tiempos, rendimientos y juicios ITV de la semilla que aún no tienen fuente/fecha registrada. La build muestra que falta validar.
 - Las reglas heredadas de combinación se presentan como posibles conflictos pendientes, sin afirmar incompatibilidad o legalidad concluyente.
 - La comprobación visual en 360×800, 720×900 y 1280×800 pasó sin desbordamiento horizontal; el formulario se apila en móvil y los controles principales alcanzan 44 px.

@@ -61,7 +61,14 @@
           "label": "BMW Group Shop UK: referencia y aplicación E87 118i N46 UF31/UF32",
           "url": "https://shop.bmw.co.uk/product/genuine-cylinder-head-solenoid-valve-solv-11-36-7-560-462",
           "checkedAt": "2026-12-09",
-          "supports": ["reference", "vehicle-fitment"]
+          "supports": ["reference", "vehicle-fitment", "price"],
+          "price": {
+            "amount": 289.87,
+            "currency": "GBP",
+            "market": "UK",
+            "productType": "genuine-bmw",
+            "vatIncluded": true
+          }
         }
       ],
       "pin": [
@@ -312,6 +319,21 @@
       ],
       "fab": "BMW · Wahler · Mahle",
       "desc": "Termostato con calefactor controlado por la centralita. Pieza independiente del radiador.",
+      "sources": [
+        {
+          "label": "BMW Group Shop UK: referencia, aplicación UF31/UF32 y precio genuino",
+          "url": "https://shop.bmw.co.uk/product/genuine-water-pump-thermostat-11-53-7-510-959",
+          "checkedAt": "2026-12-09",
+          "supports": ["reference", "vehicle-fitment", "price"],
+          "price": {
+            "amount": 111.8,
+            "currency": "GBP",
+            "market": "UK",
+            "productType": "genuine-bmw",
+            "vatIncluded": true
+          }
+        }
+      ],
       "pin": [
         1.66,
         0.74,

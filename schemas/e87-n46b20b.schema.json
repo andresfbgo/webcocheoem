@@ -227,8 +227,30 @@
                     "type": "string",
                     "enum": ["reference", "vehicle-fitment", "price", "repair", "legal", "performance"]
                   }
+                },
+                "price": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["amount", "currency", "market", "productType", "vatIncluded"],
+                  "properties": {
+                    "amount": { "type": "number", "minimum": 0 },
+                    "currency": { "type": "string", "enum": ["EUR", "GBP", "USD"] },
+                    "market": { "type": "string", "minLength": 2 },
+                    "productType": { "type": "string", "enum": ["genuine-bmw", "oe-equivalent", "aftermarket"] },
+                    "vatIncluded": { "type": "boolean" }
+                  }
                 }
-              }
+              },
+              "allOf": [
+                {
+                  "if": { "properties": { "supports": { "type": "array", "contains": { "const": "price" } } }, "required": ["supports"] },
+                  "then": { "required": ["price"], "properties": { "price": {} } }
+                },
+                {
+                  "if": { "required": ["price"] },
+                  "then": { "properties": { "supports": { "type": "array", "contains": { "const": "price" } } } }
+                }
+              ]
             }
           }
         }

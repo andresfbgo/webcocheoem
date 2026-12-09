@@ -81,6 +81,8 @@ input,select{width:100%;background:var(--panel2);border:1px solid var(--line);co
 .kv{display:grid;grid-template-columns:118px 1fr;gap:4px 10px;font-size:13.5px;margin:10px 0}
 .kv dt{color:var(--muted);font-weight:600}
 .kv dd{margin:0}
+.source-list{padding-left:18px;margin:6px 0;font-size:13px}
+.source-list li+li{margin-top:5px}
 .meter{height:8px;background:var(--chip);border-radius:4px;overflow:hidden}
 .meter i{display:block;height:100%;background:var(--accent)}
 .diff{display:flex;gap:3px}

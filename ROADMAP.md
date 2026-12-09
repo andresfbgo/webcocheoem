@@ -27,7 +27,7 @@ Recorrer cada ficha, una afirmación por vez:
 5. No copiar información de precios/datos de producto de proveedores sin licencia que lo permita.
 6. Mantener como pendiente pares, herramientas, tiempos y procedimientos hasta localizar manual de taller BMW aplicable.
 
-La semilla ya vincula fuentes de aplicación para VANOS 11367560462 y brida trasera 11537583666. Esto no valida todos los campos de esas fichas ni una configuración individual por VIN.
+La semilla vincula fuentes de aplicación para VANOS 11367560462, termostato 11537510959 y brida trasera 11537583666. BMW Group Shop UK muestra £289.87 para VANOS y £111.80 para termostato, ambos con IVA incluido y consultados el 2026-12-09. Son precios del mercado británico, no cotizaciones de España ni precios en vivo; esto no valida todos los campos ni una configuración por VIN.
 
 ## Fase 2 — Identificación del vehículo
 
