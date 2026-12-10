@@ -1,73 +1,78 @@
-# Radiografía del repositorio WebCocheOEM — foto real (actualizada 2026-12-09 19:22 CET)
+# Radiografía de WebCocheOEM
 
-Para ChatGPT y Gemini Pro, para cerrar la arquitectura v2. Preparada por Muse, a petición de Andrés.
+Estado del checkout `feat/v2-architecture` al 9 de diciembre de 2026. El PR #1 sigue abierto y no está integrado en `main`.
 
-## Repo
-
-- Nombre/URL: https://github.com/andresfbgo/webcocheoem
-- Rama activa: main
-- Visibilidad: público desde el 2026-12-09 18:41 CET (antes privado; lo cambió Andrés para que Gemini pueda verlo por URL)
-- Cuenta: andresfbgo
-- Creado: 2026-12-09 18:17 CET, desde el navegador de Andrés (la API directa de GitHub no dejaba crear repos).
-
-## Árbol de archivos (2026-12-09 19:22 CET)
+## Repositorio y arquitectura
 
 ```
-webcocheoem/
-  README.md            — resumen del proyecto, apunta a AGENTS.md
-  AGENTS.md            — documento único para Jules AI y todo el equipo
-  MASTER_CONTEXT.md    — resumen del MASTER_CONTEXT de Drive
-  index.html           — visor 3D actual, 9,0 MB exportado (1,2 MB antes del .glb),
-                         un solo archivo con el .glb y el decodificador Draco incrustados
-  models/
-    bmw-e87.glb        — modelo 3D real, 2,47 MB, Draco + WebP, 122 mallas
+index.html
+package.json
+vite.config.js
+data/e87-n46b20b.json
+schemas/e87-n46b20b.schema.json
+models/bmw-e87.glb
+src/
+  main.js
+  core3d/model-loader.js
+  commerce/retailer-search.js
+  configuration/build-storage.js
+  pricing/estimate.js
+  repairs/readiness.js
+  itv/build-selection.js
+  search/normalize.js
+  search/obd-search.js
+  ui/application.js
+  ui/main.css
+scripts/
+  catalog-invariants.mjs
+  copy-draco.mjs
+  validate-data.mjs
+tests/
+  dataIntegrity.test.js
+  configuration/build-storage.test.js
+  repairs/readiness.test.js
+  itv/build-selection.test.js
+  retailerSearch.test.js
+  pricing/estimate.test.js
+  search/obd-search.test.js
+.github/workflows/ci.yml
 ```
 
-No hay package.json, no hay src/, no hay data/*.json, no hay tests. Todo el código, el catálogo y los datos viven dentro de index.html. Esa es la refactorización que propone la arquitectura v2.
+La app conserva 11 piezas y 6 modificaciones del catálogo semilla. Ajv valida la forma del JSON y un validador adicional comprueba IDs únicos, referencias entre fichas, exclusiones N52/M54 y el límite de uso del modelo LCI. Vitest cubre estos invariantes y el GLB.
 
-## Stack actual
+## Estado funcional
 
-- Un solo archivo HTML, sin build.
-- Three.js global (THREE.*), OrbitControls, WebGLRenderer con sombras y ACESFilmicToneMapping.
-- GLTFLoader + DRACOLoader (shim local con draco_decoder.js/.wasm de three@0.160.0, porque el three.min.js del proyecto no trae DRACOLoader).
-- **Modelo real cargado: `models/bmw-e87.glb`.** El visor lo carga al abrirse, centrado y escalado a 4,42 m. El esquema provisional desaparece al cargar; si la carga falla, vuelve al esquema y muestra el error. Capó por nodo `se87_hood` (ocultar/mostrar comprobado en ambos sentidos). Pins activos.
-- Catálogo dentro del HTML: semilla corregida de 11 piezas, con esquema v2 (pedagogía, economía taller vs DIY, pares de apriete, OBD, ITV).
-- Buscador OBD por tokens, sin acentos. Buscador de catálogo por sistema y ubicación, con contador.
-- Simulador de mejoras y builds, con homologación estimada aparte y descarga en .txt.
+- El buscador OBD se extrajo a una función pura y conserva la normalización NFD existente.
+- El perfil del vehículo es manual y único. La UI no solicita VIN/matrícula mientras no haya un proveedor autorizado.
+- Las fichas pueden abrir búsquedas actuales por referencia OEM en AUTODOC y Amazon. No hay precios en vivo, afiliación ni garantía de compatibilidad.
+- Cuatro fichas tienen fuentes de referencia/aplicación. Hay observaciones españolas para el filtro BMW original, VANOS, brida, termostato y servomotor Valvetronic; la interfaz muestra cada una como rango ±25% y etiqueta genuino BMW o aftermarket. BMC es una referencia comparable para admisión deportiva, no una prueba de compatibilidad exacta.
+- Se retiraron los precios de Febi y CARMOTION tomados de AUTODOC tras comprobar su aviso sobre reproducción de datos. Los enlaces de búsqueda por OEM siguen disponibles; no hay precio vivo.
+- El catálogo y el esquema limitan las observaciones de precio a España (ES) y euros (EUR). Otras propuestas indican precio pendiente hasta localizar una referencia española comparable.
+- Se retiraron del JSON los campos heredados sin fuente para desmontaje, pares, dificultad, tiempos, mano de obra, rendimiento y dictámenes ITV. La interfaz toma precios solo de fuentes fechadas de España; lo demás queda pendiente hasta obtener documentación aplicable.
+- La build muestra “compatibilidad sin evaluar” mientras no existan reglas con fuentes para esta configuración.
+- La build y el estado de cada elemento (planificado, comprado o montado) se guardan en el navegador local. No se guarda VIN/matrícula ni se sincroniza con otros dispositivos.
+- En la build hay una lista personal previa al trabajo (variante, referencia, procedimiento, herramientas y advertencias). Sus checks solo se guardan localmente y no acreditan compatibilidad ni seguridad; no hay instrucciones de reparación verificadas.
+- La sección ITV permite preparar, copiar o descargar un resumen local para consultar una modificación. Incluye la descripción del cambio, marca/referencia y documentos disponibles; plantea preguntas sin resolver la legalidad automáticamente.
+- Desde cada fila de la build se puede abrir ese formulario ITV con el elemento ya seleccionado y una pregunta inicial editable; no clasifica la pieza como reforma ni sobrescribe una descripción que el usuario ya haya escrito.
+- La comprobación visual en 360×800, 720×900 y 1280×800 pasó sin desbordamiento horizontal; el formulario se apila en móvil y los controles principales alcanzan 44 px.
 
-## Modelo 3D real
+## Modelo 3D y alcance
 
-- Origen: mod BeamNG "BMW 1-Series (E87) 2007-2011", zip sheike87fix.zip 276 MB, `vehicles/se87/se87.dae` 62,8 MB. Convertido con assimpjs (Blender no pudo usarse para el .dae: sin addon Collada en los portables probados). Limpieza con gltf-transform: 142 nodos borrados (variantes duplicadas, piezas ETK800, transmisión delantera AWD).
-- Resultado: 2,47 MB, 122 mallas, 316.285 triángulos, 19 texturas máx. 1024 px WebP, 33 materiales. 56 de 75 texturas recuperadas; 19 sin archivo en el zip (sobre todo normales e interiores) quedaron con color base.
-- **Largo real 4,42 m, no 4,23 m.** El mod es LCI 2007-2011 y mezcla piezas E81/E82/E91, con motor N43 en sus configuraciones: sirve como carrocería 3D de 5 puertas, nunca para validar referencias OEM de carrocería o faros.
-- Carrocería blanca: la pintura es del sistema BeamNG, no una textura; no hay material `se87_body` que teñir sin manchar chasis e interior.
-- El .dae original de 276 MB nunca sube a GitHub (límite 100 MB sin LFS).
+`models/bmw-e87.glb` mide 2,47 MB, usa Draco + WebP y tiene 122 mallas y 316.285 triángulos. Procede de un mod BeamNG LCI 2007–2011. Es una carrocería visual: no representa el motor N46B20B, sus piezas internas, ni una ubicación segura para intervenir. Los pins del catálogo son aproximados. No hay .glb de piezas internas ni CAD/diagramas de reparación verificados para el piloto.
 
-## Datos OEM
+## Límites que bloquean fases futuras
 
-- Semilla verificada de 11 piezas. Referencias correctas, por ejemplo VANOS 11367560462 y brida trasera 11537583666.
-- Nunca mezclar N52/M54 en el N46B20B.
-- Falta la semilla de escape, electrónica, transmisión e interior: no se ha inventado.
-- No hay .json validado todavía, ni API key en Muse. El bloque JS final sin Base64 está en Drive (Equipo de Agentes IA > WebCocheOEM) como app-logica.js, 44,7 KB, para que Gemini cierre su auditoría.
+- Identificación VIN/matrícula: falta proveedor con licencia, tratamiento de datos aprobado y credenciales gestionadas en servidor. La consulta puede devolver más de una variante; hay que resolverla con datos del coche.
+- Datos de piezas: faltan fuentes por afirmación para la mayoría de referencias, variantes, precios, pares, herramientas, tiempos y procedimientos.
+- Precios de tienda: no hay precio vivo; los rangos guardados son orientativos, con oferta española, fecha y fuente. Requieren revisión periódica o proveedor/API permitido para considerarse actuales.
+- Compatibilidad y modificaciones: las reglas de la semilla todavía no llevan evidencias por combinación. Requieren reglas de montaje/componentes documentadas.
+- ITV España: usar el Manual de Reformas vigente y el procedimiento ITV aplicable. La web no debe emitir VERDE/AMARILLO/ROJO sin revisar la reforma exacta, el componente y la documentación.
+- Reparación 3D: faltan modelos Pre-LCI de piezas internas y procedimientos de taller; no fingir una secuencia manipulable sobre el GLB de carrocería LCI.
 
-## Qué está roto o mal ejecutado hoy
+## Qué estaba roto antes de v2
 
-1. Arquitectura monolítica: todo en un index.html de 9,0 MB exportado. No hay separación data/ / src/core3d/ / src/ui/ / tests/.
-2. Three.js y Draco incrustados en el HTML (Base64). La v2 los saca a npm/Vite.
-3. Fallos pequeños detectados por Gemini en el código real: selector de cambio sin "Manual 5 velocidades" (caja real del E87 118i Pre-LCI), favicon vacío, botón "Identificar" descolgado en móvil.
-4. Sin tests automatizados. Jules no puede "ver" el navegador como un humano.
-5. Sin esquema de validación de datos OEM.
+La rama anterior concentraba HTML, CSS, Three.js, catálogo, GLB y Draco en un único `index.html` de 9.429.762 bytes, con recursos en Base64 y sin build, esquema, tests o módulos. V2 separó el arranque, la UI, el loader, los datos, el esquema y el build.
 
-## Arquitectura v2 (propuesta de Gemini, en debate)
+## Próximas fases
 
-- Vite + Vanilla ES Modules, Three.js por npm, cero Base64, Vitest, Ajv.
-- Estructura: data/vehicles, data/parts, data/upgrades, schemas/part.schema.json y vehicle.schema.json, src/core3d/ (protegido), src/search/, src/domain/, src/ui/, scripts/validate-data.mjs, tests/.
-- JSON Schema OEM con `lciScope` (pre-lci / shared-mechanical), `verificationStatus` con `source` obligatorio si verified, lista negra N52/M54 en tests.
-- Primer lote de 3 Issues para Jules: (1) extraer buscador OBD a módulo + tests Vitest, (2) validador OEM anti-regresión, (3) responsive móvil del catálogo.
-- Pendiente: contraste de ChatGPT y visto bueno final de Andrés. Nada se traslada a MASTER_CONTEXT ni a AGENTS.md hasta entonces.
-
-## Siguiente paso (confirmado por Andrés)
-
-ChatGPT + Gemini cierran en una ronda la arquitectura v2 limpia, con AGENTS.md y MASTER_CONTEXT.md definitivos, y el primer lote de Issues atómicos para Jules, con auditoría de Codex en cada PR.
-
-Prioridad: WebCocheOEM primero. Joy Eslava después.
+El orden y las dependencias externas están registrados en [ROADMAP.md](ROADMAP.md). No se empieza a ampliar a otras marcas mientras el perfil E87 no tenga la identificación, las fuentes y los flujos de reparación validados.

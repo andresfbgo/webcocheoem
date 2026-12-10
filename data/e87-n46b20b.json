@@ -1,0 +1,461 @@
+{
+  "schemaVersion": 2,
+  "compatibilityRules": [],
+  "vehicle": {
+    "id": "bmw-e87-118i-pre-lci",
+    "make": "BMW",
+    "model": "Serie 1",
+    "body": "E87",
+    "trim": "118i",
+    "engine": "N46B20B",
+    "variant": "Pre-LCI",
+    "typeCode": "UF31/UF32",
+    "doors": 5
+  },
+  "model3d": {
+    "file": "models/bmw-e87.glb",
+    "source": "BeamNG BMW 1-Series (E87) 2007-2011",
+    "sourceVariant": "LCI 2007-2011",
+    "usage": "visual-only",
+    "lengthMeters": 4.42,
+    "hoodNode": "se87_hood",
+    "compression": "Draco + WebP"
+  },
+  "parts": [
+    {
+      "id": "vanos",
+      "n": 1,
+      "nombre": "Actuador VANOS de admisión",
+      "sistema": "Motor",
+      "oem": "11367560462",
+      "ubicacion": "Frente de la culata, lado admisión, tras la tapa de distribución",
+      "obd": [
+        "P0011",
+        "P0012"
+      ],
+      "sintomas": [
+        "ralenti inestable",
+        "tirones en frio",
+        "falta de bajos"
+      ],
+      "sources": [
+        {
+          "label": "BMW Group Shop UK: referencia y aplicación E87 118i N46 UF31/UF32",
+          "url": "https://shop.bmw.co.uk/product/genuine-cylinder-head-solenoid-valve-solv-11-36-7-560-462",
+          "checkedAt": "2026-12-09",
+          "supports": [
+            "reference",
+            "vehicle-fitment"
+          ]
+        },
+        {
+          "label": "Recambioscoches.es: GATES VVS172 con referencia 11367560462, 58,68 € IVA incluido; portes no incluidos",
+          "url": "https://www.recambioscoches.es/oen/11367560462",
+          "checkedAt": "2026-12-09",
+          "supports": [
+            "reference",
+            "price"
+          ],
+          "price": {
+            "amount": 58.68,
+            "currency": "EUR",
+            "market": "ES",
+            "productType": "aftermarket",
+            "vatIncluded": true
+          }
+        }
+      ],
+      "pin": [
+        1.52,
+        1.06,
+        0.28
+      ]
+    },
+    {
+      "id": "brida",
+      "n": 2,
+      "nombre": "Brida trasera de culata (salida de agua)",
+      "sistema": "Refrigeración",
+      "oem": "11537583666",
+      "ubicacion": "Parte trasera de la culata, pegada al cortafuegos",
+      "obd": [],
+      "sintomas": [
+        "fuga de refrigerante",
+        "olor dulce",
+        "nivel de refrigerante bajo",
+        "charco trasero"
+      ],
+      "sources": [
+        {
+          "label": "eStore Central: catálogo E87 118i N46 5 puertas, referencia 11537583666",
+          "url": "https://www.estore-central.com/bmw-parts-catalog/E87-118i-N46/5-doors/Engine/Cylinder-Head-Attached-Parts/",
+          "checkedAt": "2026-12-09",
+          "supports": [
+            "reference",
+            "vehicle-fitment"
+          ]
+        },
+        {
+          "label": "Avtopro España: pieza original BMW 11537583666, 28,34 € IVA incluido",
+          "url": "https://avtopro.es/repuesto-11537583666-BMW-633/",
+          "checkedAt": "2026-12-09",
+          "supports": [
+            "reference",
+            "price"
+          ],
+          "price": {
+            "amount": 28.34,
+            "currency": "EUR",
+            "market": "ES",
+            "productType": "genuine-bmw",
+            "vatIncluded": true
+          }
+        },
+        {
+          "label": "Avtopro España: Metalcaucho 03910, equivalente OE 11537583666, 8,76 € IVA incluido",
+          "url": "https://avtopro.es/repuesto-11537583666-BMW-633/",
+          "checkedAt": "2026-12-09",
+          "supports": [
+            "reference",
+            "price"
+          ],
+          "price": {
+            "amount": 8.76,
+            "currency": "EUR",
+            "market": "ES",
+            "productType": "aftermarket",
+            "vatIncluded": true
+          }
+        }
+      ],
+      "pin": [
+        0.42,
+        1,
+        -0.3
+      ]
+    },
+    {
+      "id": "filtro",
+      "n": 3,
+      "nombre": "Filtro de aire (cartucho)",
+      "sistema": "Admisión",
+      "oem": "13717532754",
+      "ubicacion": "Caja del filtro, lado izquierdo del vano motor",
+      "obd": [
+        "P0171"
+      ],
+      "sintomas": [
+        "consumo alto",
+        "respuesta lenta",
+        "mezcla pobre"
+      ],
+      "sources": [
+        {
+          "label": "EMI Auto: aplicación del filtro BMW 13717532754 a E87 118i UF31/N46; referencia y ajuste, no precio español",
+          "url": "https://www.emiauto.eu/en/fuel-system-injection/4521-genuine-bmw-air-filter-element-13717532754.html",
+          "checkedAt": "2026-12-09",
+          "supports": [
+            "reference",
+            "vehicle-fitment"
+          ]
+        },
+        {
+          "label": "Lubricantes Online: filtro original BMW 13717532754, 29,50 € IVA incluido (España)",
+          "url": "https://lubricantes-online.com/13717532754",
+          "checkedAt": "2026-12-09",
+          "supports": [
+            "reference",
+            "price"
+          ],
+          "price": {
+            "amount": 29.5,
+            "currency": "EUR",
+            "market": "ES",
+            "productType": "genuine-bmw",
+            "vatIncluded": true
+          }
+        }
+      ],
+      "pin": [
+        0.92,
+        1.04,
+        0.55
+      ]
+    },
+    {
+      "id": "caja",
+      "n": 4,
+      "nombre": "Caja del filtro de aire completa",
+      "sistema": "Admisión",
+      "oem": "13717536594 · alt. 13717543163",
+      "ubicacion": "Lado izquierdo del vano motor, sobre el paso de rueda",
+      "obd": [
+        "P0171",
+        "P0101"
+      ],
+      "sintomas": [
+        "silbido de admision",
+        "mezcla pobre",
+        "caja rota"
+      ],
+      "pin": [
+        0.78,
+        0.92,
+        0.62
+      ]
+    },
+    {
+      "id": "tapa",
+      "n": 5,
+      "nombre": "Tapa de balancines",
+      "sistema": "Motor",
+      "oem": "11127555212",
+      "ubicacion": "Sobre la culata, bajo la tapa decorativa del motor",
+      "obd": [
+        "P0171"
+      ],
+      "sintomas": [
+        "olor a aceite quemado",
+        "humo en el vano",
+        "fuga de aceite",
+        "aceite en las bujias"
+      ],
+      "pin": [
+        1,
+        1.14,
+        0
+      ]
+    },
+    {
+      "id": "valvetronic",
+      "n": 6,
+      "nombre": "Servomotor Valvetronic",
+      "sistema": "Motor",
+      "oem": "11377548387",
+      "ubicacion": "Sobre la culata, en el centro de la tapa de balancines",
+      "obd": [
+        "P1017",
+        "P1030"
+      ],
+      "sintomas": [
+        "perdida de potencia",
+        "modo de emergencia",
+        "ralenti irregular",
+        "sin respuesta al acelerador"
+      ],
+      "sources": [
+        {
+          "label": "BMW Group Shop UK: referencia y aplicación E87 118i N46 UF31/UF32",
+          "url": "https://shop.bmw.co.uk/product/genuine-vvt-actuator-valvetronic-motor-variable-valve",
+          "checkedAt": "2026-12-09",
+          "supports": [
+            "reference",
+            "vehicle-fitment"
+          ]
+        },
+        {
+          "label": "Avtopro España: NTY ERZBM000, equivalente OE 11377548387, 102,09 € IVA incluido",
+          "url": "https://avtopro.es/repuesto-11377548387-BMW-119/",
+          "checkedAt": "2026-12-09",
+          "supports": [
+            "reference",
+            "price"
+          ],
+          "price": {
+            "amount": 102.09,
+            "currency": "EUR",
+            "market": "ES",
+            "productType": "aftermarket",
+            "vatIncluded": true
+          }
+        }
+      ],
+      "pin": [
+        1.16,
+        1.2,
+        -0.18
+      ]
+    },
+    {
+      "id": "termostato",
+      "n": 7,
+      "nombre": "Termostato",
+      "sistema": "Refrigeración",
+      "oem": "11537510959",
+      "ubicacion": "Frente del motor, junto a la bomba de agua",
+      "obd": [
+        "P0597"
+      ],
+      "sintomas": [
+        "temperatura baja",
+        "calefaccion floja",
+        "consumo alto",
+        "motor frio"
+      ],
+      "sources": [
+        {
+          "label": "BMW Group Shop UK: referencia y aplicación UF31/UF32",
+          "url": "https://shop.bmw.co.uk/product/genuine-water-pump-thermostat-11-53-7-510-959",
+          "checkedAt": "2026-12-09",
+          "supports": [
+            "reference",
+            "vehicle-fitment"
+          ]
+        },
+        {
+          "label": "Avtopro España: Meat&Doria 92763, equivalente OE 11537510959, 50,90 € IVA incluido",
+          "url": "https://avtopro.es/repuesto-11537510959-BMW-648/",
+          "checkedAt": "2026-12-09",
+          "supports": [
+            "reference",
+            "price"
+          ],
+          "price": {
+            "amount": 50.9,
+            "currency": "EUR",
+            "market": "ES",
+            "productType": "aftermarket",
+            "vatIncluded": true
+          }
+        }
+      ],
+      "pin": [
+        1.66,
+        0.74,
+        -0.3
+      ]
+    },
+    {
+      "id": "radiador",
+      "n": 8,
+      "nombre": "Radiador principal",
+      "sistema": "Refrigeración",
+      "oem": "17117559273",
+      "ubicacion": "Frente del vano motor, tras el paragolpes",
+      "obd": [],
+      "sintomas": [
+        "temperatura alta",
+        "fuga frontal",
+        "refrigerante bajo",
+        "sobrecalentamiento"
+      ],
+      "pin": [
+        2,
+        0.86,
+        0
+      ]
+    },
+    {
+      "id": "bomba-vacio",
+      "n": 9,
+      "nombre": "Bomba de vacío",
+      "sistema": "Motor",
+      "oem": "11667542498",
+      "ubicacion": "Trasera de la culata, lado escape; alimenta el servofreno",
+      "obd": [],
+      "sintomas": [
+        "pedal de freno duro",
+        "fuga de aceite trasera",
+        "silbido al frenar"
+      ],
+      "pin": [
+        0.4,
+        1.06,
+        0.34
+      ]
+    },
+    {
+      "id": "amortiguador",
+      "n": 10,
+      "nombre": "Amortiguador delantero izquierdo",
+      "sistema": "Suspensión",
+      "oem": "31316786005",
+      "ubicacion": "Torreta delantera izquierda, dentro del paso de rueda",
+      "obd": [],
+      "sintomas": [
+        "rebote",
+        "ruido en badenes",
+        "neumatico desgastado irregular",
+        "balanceo"
+      ],
+      "pin": [
+        1.38,
+        0.66,
+        0.9
+      ]
+    },
+    {
+      "id": "disco",
+      "n": 11,
+      "nombre": "Disco de freno delantero",
+      "sistema": "Frenos",
+      "oem": "34116854997",
+      "ubicacion": "Buje delantero, dentro de la pinza de freno",
+      "obd": [],
+      "sintomas": [
+        "vibracion al frenar",
+        "chirridos",
+        "disco alabeado",
+        "frenada larga"
+      ],
+      "pin": [
+        1.38,
+        0.33,
+        0.97
+      ]
+    }
+  ],
+  "upgrades": [
+    {
+      "id": "up-panel",
+      "nombre": "Filtro de alto flujo tipo panel",
+      "pieza": "filtro",
+      "sources": [
+        {
+          "label": "STR Performance España: BMC 677/08 filtro panel E81–E88 116i/118i/120i, 72,37 € IVA incluido; motor exacto por confirmar",
+          "url": "https://strperformance.com/es/serie-1/14691-bmc-677-08-filtros-de-aire-deportivos-para-bmw-serie-1-e81-e82-e87-e88-116i-118i-120i-8055732590154.html",
+          "checkedAt": "2026-12-09",
+          "supports": [
+            "price"
+          ],
+          "price": {
+            "amount": 72.37,
+            "currency": "EUR",
+            "market": "ES",
+            "productType": "aftermarket",
+            "vatIncluded": true,
+            "basis": "comparable-product"
+          }
+        }
+      ]
+    },
+    {
+      "id": "up-conico",
+      "nombre": "Admisión abierta (marca, referencia y ajuste por confirmar)",
+      "pieza": "filtro",
+      "sources": []
+    },
+    {
+      "id": "up-roscada",
+      "nombre": "Suspensión roscada (bajada −30 mm)",
+      "pieza": "amortiguador"
+    },
+    {
+      "id": "up-stage1",
+      "nombre": "Reprogramación Stage 1",
+      "pieza": null,
+      "piezaTxt": "electrónica del motor / ECU (sin ficha en la semilla)"
+    },
+    {
+      "id": "up-escape",
+      "nombre": "Escape deportivo sin catalizador",
+      "pieza": null,
+      "piezaTxt": "sistema de escape (sin ficha en la semilla)"
+    },
+    {
+      "id": "up-frenos",
+      "nombre": "Discos perforados + pastillas deportivas",
+      "pieza": "disco"
+    }
+  ]
+}

@@ -1,0 +1,367 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "WebCocheOEM BMW E87 118i N46B20B catalog",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "compatibilityRules",
+    "vehicle",
+    "model3d",
+    "parts",
+    "upgrades"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 2
+    },
+    "compatibilityRules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "vehicleId", "type", "items", "explanation", "recommendation", "sources"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+          "vehicleId": { "const": "bmw-e87-118i-pre-lci" },
+          "type": { "type": "string", "enum": ["incompatible", "replaces", "requires", "alternative"] },
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["kind", "id"],
+              "properties": {
+                "kind": { "type": "string", "enum": ["pieza", "upgrade"] },
+                "id": { "type": "string", "minLength": 1 }
+              }
+            }
+          },
+          "explanation": { "type": "string", "minLength": 1 },
+          "recommendation": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["action", "target", "text"],
+            "properties": {
+              "action": { "type": "string", "enum": ["review", "remove", "replace", "choose-one"] },
+              "target": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["kind", "id"],
+                "properties": {
+                  "kind": { "type": "string", "enum": ["pieza", "upgrade"] },
+                  "id": { "type": "string", "minLength": 1 }
+                }
+              },
+              "replacement": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["kind", "id"],
+                "properties": {
+                  "kind": { "type": "string", "enum": ["pieza", "upgrade"] },
+                  "id": { "type": "string", "minLength": 1 }
+                }
+              },
+              "text": { "type": "string", "minLength": 1 }
+            },
+            "allOf": [
+              {
+                "if": { "properties": { "action": { "const": "replace" } }, "required": ["action"] },
+                "then": { "required": ["replacement"], "properties": { "replacement": {} } }
+              },
+              {
+                "if": { "required": ["replacement"] },
+                "then": { "properties": { "action": { "const": "replace" } } }
+              }
+            ]
+          },
+          "sources": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["label", "url", "checkedAt", "supports"],
+              "properties": {
+                "label": { "type": "string", "minLength": 1 },
+                "url": { "type": "string", "pattern": "^https?://[^\\s]+$" },
+                "checkedAt": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+                "supports": { "type": "array", "minItems": 1, "contains": { "const": "compatibility" }, "items": { "type": "string", "enum": ["compatibility"] } }
+              }
+            }
+          }
+        }
+      }
+    },
+    "vehicle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "make",
+        "model",
+        "body",
+        "trim",
+        "engine",
+        "variant",
+        "typeCode",
+        "doors"
+      ],
+      "properties": {
+        "id": {
+          "const": "bmw-e87-118i-pre-lci"
+        },
+        "make": {
+          "const": "BMW"
+        },
+        "model": {
+          "const": "Serie 1"
+        },
+        "body": {
+          "const": "E87"
+        },
+        "trim": {
+          "const": "118i"
+        },
+        "engine": {
+          "const": "N46B20B"
+        },
+        "variant": {
+          "const": "Pre-LCI"
+        },
+        "typeCode": {
+          "type": "string",
+          "enum": [
+            "UF31",
+            "UF32",
+            "UF31/UF32"
+          ]
+        },
+        "doors": {
+          "const": 5
+        }
+      }
+    },
+    "model3d": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "file",
+        "source",
+        "sourceVariant",
+        "usage",
+        "lengthMeters",
+        "hoodNode",
+        "compression"
+      ],
+      "properties": {
+        "file": {
+          "const": "models/bmw-e87.glb"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sourceVariant": {
+          "const": "LCI 2007-2011"
+        },
+        "usage": {
+          "const": "visual-only"
+        },
+        "lengthMeters": {
+          "const": 4.42
+        },
+        "hoodNode": {
+          "const": "se87_hood"
+        },
+        "compression": {
+          "const": "Draco + WebP"
+        }
+      }
+    },
+    "parts": {
+      "type": "array",
+      "minItems": 11,
+      "maxItems": 11,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "n",
+          "nombre",
+          "sistema",
+          "oem",
+          "ubicacion",
+          "obd",
+          "sintomas",
+          "pin"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "n": {
+            "type": "integer"
+          },
+          "nombre": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sistema": {
+            "type": "string",
+            "minLength": 1
+          },
+          "oem": {
+            "type": "string",
+            "minLength": 1
+          },
+          "ubicacion": {
+            "type": "string"
+          },
+          "obd": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "sintomas": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "pin": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": {
+              "type": "number"
+            }
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["label", "url", "checkedAt", "supports"],
+              "properties": {
+                "label": { "type": "string", "minLength": 1 },
+                "url": { "type": "string", "pattern": "^https?://[^\\s]+$" },
+                "checkedAt": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+                "supports": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": ["reference", "vehicle-fitment", "price", "repair", "legal", "performance"]
+                  }
+                },
+                "price": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["amount", "currency", "market", "productType", "vatIncluded"],
+                  "properties": {
+                    "amount": { "type": "number", "minimum": 0 },
+                    "currency": { "const": "EUR" },
+                    "market": { "const": "ES" },
+                    "productType": { "type": "string", "enum": ["genuine-bmw", "oe-equivalent", "aftermarket"] },
+                    "vatIncluded": { "type": "boolean" },
+                    "basis": { "type": "string", "enum": ["exact-product", "comparable-product"] }
+                  }
+                }
+              },
+              "allOf": [
+                {
+                  "if": { "properties": { "supports": { "type": "array", "contains": { "const": "price" } } }, "required": ["supports"] },
+                  "then": { "required": ["price"], "properties": { "price": {} } }
+                },
+                {
+                  "if": { "required": ["price"] },
+                  "then": { "properties": { "supports": { "type": "array", "contains": { "const": "price" } } } }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    "upgrades": {
+      "type": "array",
+      "minItems": 6,
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "nombre",
+          "pieza"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "nombre": {
+            "type": "string",
+            "minLength": 1
+          },
+          "pieza": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "piezaTxt": {
+            "type": "string"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["label", "url", "checkedAt", "supports"],
+              "properties": {
+                "label": { "type": "string", "minLength": 1 },
+                "url": { "type": "string", "pattern": "^https?://[^\\s]+$" },
+                "checkedAt": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+                "supports": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": ["reference", "vehicle-fitment", "price", "repair", "legal", "performance"]
+                  }
+                },
+                "price": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["amount", "currency", "market", "productType", "vatIncluded"],
+                  "properties": {
+                    "amount": { "type": "number", "minimum": 0 },
+                    "currency": { "const": "EUR" },
+                    "market": { "const": "ES" },
+                    "productType": { "type": "string", "enum": ["genuine-bmw", "oe-equivalent", "aftermarket"] },
+                    "vatIncluded": { "type": "boolean" },
+                    "basis": { "type": "string", "enum": ["exact-product", "comparable-product"] }
+                  }
+                }
+              },
+              "allOf": [
+                {
+                  "if": { "properties": { "supports": { "type": "array", "contains": { "const": "price" } } }, "required": ["supports"] },
+                  "then": { "required": ["price"], "properties": { "price": {} } }
+                },
+                {
+                  "if": { "required": ["price"] },
+                  "then": { "properties": { "supports": { "type": "array", "contains": { "const": "price" } } } }
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}
