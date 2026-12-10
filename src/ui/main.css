@@ -111,6 +111,7 @@ input,select{width:100%;background:var(--panel2);border:1px solid var(--line);co
 .build-price small{display:block;color:var(--muted);font-size:10px}
 .build-status{min-height:34px;padding:4px 6px;font-size:12px}
 .build-itv-state{display:block;margin-top:3px;white-space:nowrap}
+.build-itv-link{display:block;margin-top:4px;padding:2px 0;border:0;background:none;color:var(--accent);font-size:12px;text-align:left;text-decoration:underline;cursor:pointer}
 .meter{height:8px;background:var(--chip);border-radius:4px;overflow:hidden}
 .meter i{display:block;height:100%;background:var(--accent)}
 .diff{display:flex;gap:3px}

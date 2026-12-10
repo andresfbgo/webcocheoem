@@ -18,6 +18,7 @@ src/
   configuration/build-storage.js
   pricing/estimate.js
   repairs/readiness.js
+  itv/build-selection.js
   search/normalize.js
   search/obd-search.js
   ui/application.js
@@ -30,6 +31,7 @@ tests/
   dataIntegrity.test.js
   configuration/build-storage.test.js
   repairs/readiness.test.js
+  itv/build-selection.test.js
   retailerSearch.test.js
   pricing/estimate.test.js
   search/obd-search.test.js
@@ -51,6 +53,7 @@ La app conserva 11 piezas y 6 modificaciones del catálogo semilla. Ajv valida l
 - La build y el estado de cada elemento (planificado, comprado o montado) se guardan en el navegador local. No se guarda VIN/matrícula ni se sincroniza con otros dispositivos.
 - En la build hay una lista personal previa al trabajo (variante, referencia, procedimiento, herramientas y advertencias). Sus checks solo se guardan localmente y no acreditan compatibilidad ni seguridad; no hay instrucciones de reparación verificadas.
 - La sección ITV permite preparar, copiar o descargar un resumen local para consultar una modificación. Incluye la descripción del cambio, marca/referencia y documentos disponibles; plantea preguntas sin resolver la legalidad automáticamente.
+- Desde cada fila de la build se puede abrir ese formulario ITV con el elemento ya seleccionado y una pregunta inicial editable; no clasifica la pieza como reforma ni sobrescribe una descripción que el usuario ya haya escrito.
 - La comprobación visual en 360×800, 720×900 y 1280×800 pasó sin desbordamiento horizontal; el formulario se apila en móvil y los controles principales alcanzan 44 px.
 
 ## Modelo 3D y alcance
@@ -73,4 +76,3 @@ La rama anterior concentraba HTML, CSS, Three.js, catálogo, GLB y Draco en un �
 ## Próximas fases
 
 El orden y las dependencias externas están registrados en [ROADMAP.md](ROADMAP.md). No se empieza a ampliar a otras marcas mientras el perfil E87 no tenga la identificación, las fuentes y los flujos de reparación validados.
-

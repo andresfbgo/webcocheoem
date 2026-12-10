@@ -27,6 +27,7 @@ Se trabaja en fases autónomas y PRs revisables. Codex no espera aprobación pas
 - [x] Ocultar cifras y afirmaciones no auditadas; explicar el alcance del GLB y del identificador.
 - [x] Subir el esquema del catálogo a v2 y retirar los valores técnicos heredados sin fuente que no usa la interfaz.
 - [x] Preparar y descargar un resumen de consulta ITV con modificación, documentación disponible y preguntas; no emitir un dictamen.
+- [x] Abrir la consulta ITV desde un elemento concreto de Mi build, conservando el texto manual del usuario.
 - [x] Verificación visual a 360×800, 720×900 y 1280×800.
 
 ## Fase 1 — Auditoría de datos del E87
@@ -114,4 +115,3 @@ La semilla vincula fuentes de aplicación para VANOS 11367560462, termostato 115
 - [B-Parts: matrícula y compatibilidad por versión](https://www.b-parts.com/es/faqs/el-recambio)
 - [Ministerio de Industria: Manual de Reformas de Vehículos](https://industria.gob.es/Calidad-Industrial/vehiculos/Paginas/homologacion-vehiculos.aspx)
 - [Ministerio de Industria: inspección ITV y versión 7.9](https://industria.gob.es/Calidad-Industrial/vehiculos/Paginas/inspeccion-tecnica-vehiculos.aspx)
-

@@ -1,654 +1,3 @@
-import * as THREE from "three";
-import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import bundledModelUrl from "../../models/bmw-e87.glb?url";
-import { createModelLoader } from "../core3d/model-loader.js";
-import { searchObdCatalog } from "../search/obd-search.js";
-import { normalizeObdText } from "../search/normalize.js";
-import { buildRetailerSearchLinks } from "../commerce/retailer-search.js";
-import { evaluateBuildRules } from "../configuration/evaluate-rules.js";
-import { canOfferPurchaseSearch } from "../data/evidence.js";
-import { estimatePriceRange } from "../pricing/estimate.js";
-import { BUILD_STATUSES, loadBuildState, saveBuildState } from "../configuration/build-storage.js";
-import { REPAIR_READINESS_STEPS, getRepairReadinessProgress, normalizeRepairReadiness } from "../repairs/readiness.js";
-
-export function startApplication(catalog) {
-  "use strict";
-  var PARTS = catalog.parts;
-  var UPGRADES = catalog.upgrades;
-var errBox=document.getElementById('errBox');
-window.addEventListener('error',function(e){errBox.style.display='block';errBox.textContent='Error: '+(e.message||'fallo de render');});
-
-function partById(id){for(var i=0;i<PARTS.length;i++)if(PARTS[i].id===id)return PARTS[i];return null;}
-function upById(id){for(var i=0;i<UPGRADES.length;i++)if(UPGRADES[i].id===id)return UPGRADES[i];return null;}
-function mid(r){return Math.round((r[0]+r[1])/2);}
-function eur(n){return n.toLocaleString('es-ES')+" â‚¬";}
-function itvBadge(v,txt){var status=v==="REVISAR"?"REVISAR":v;return '<span class="itv '+status+'"><span class="dot"></span>ITV Â· '+status+(txt?' â€” '+txt:'')+'</span>';}
-function sourcesFor(record,claim){return (record.sources||[]).filter(function(source){return source.supports.indexOf(claim)>=0;});}
-function hasSourcedReference(record){return sourcesFor(record,"reference").length>0;}
-function sourceMarkup(record,claim){
-  var sources=sourcesFor(record,claim);
-  if(!sources.length)return '<span class="small">Sin fuente registrada.</span>';
-  return '<ul class="source-list">'+sources.map(function(source){return '<li><a href="'+source.url+'" target="_blank" rel="noopener noreferrer">'+source.label+'</a> Â· consulta '+source.checkedAt+'</li>';}).join('')+'</ul>';
-}
-var euroFormat=new Intl.NumberFormat("es-ES",{style:"currency",currency:"EUR"});
-function spanishPriceSources(record){
-  return sourcesFor(record,"price").filter(function(source){return source.price&&source.price.market==="ES"&&source.price.currency==="EUR";});
-}
-function priceEstimateMarkup(record){
-  var sources=spanishPriceSources(record);
-  if(!sources.length)return '<div class="price-pending"><strong>Precio orientativo en EspaÃ±a: pendiente</strong><p>Falta un artÃ­culo comparable en una tienda espaÃ±ola. Cuando haya muestra, daremos un rango aproximado de Â±25% y lo separaremos de la compatibilidad.</p></div>';
-  return sources.map(function(source){
-    var price=source.price;
-    var range=estimatePriceRange(price.amount,0.25);
-    var type=price.productType==="genuine-bmw"?"recambio genuino BMW":price.productType==="oe-equivalent"?"equivalente OE":"aftermarket";
-    var basis=price.basis==="comparable-product"?"Referencia comparable":"Oferta observada";
-    return '<div class="price-estimate"><span class="small">Rango orientativo EspaÃ±a Â· margen Â±25% Â· '+type+'</span><strong>'+euroFormat.format(range[0])+' â€“ '+euroFormat.format(range[1])+'</strong><span class="price-base">'+basis+': '+euroFormat.format(price.amount)+' Â· IVA '+(price.vatIncluded?"incluido":"no confirmado")+' Â· consulta '+source.checkedAt+'</span><p class="small"><a href="'+source.url+'" target="_blank" rel="noopener noreferrer">'+source.label+'</a>. El precio, stock y portes pueden cambiar; no confirma que la pieza encaje por VIN.</p></div>';
-  }).join('');
-}
-function auditLabel(record){
-  var claims=new Set();(record.sources||[]).forEach(function(source){source.supports.forEach(function(claim){claims.add(claim);});});
-  if(claims.has("reference")&&claims.has("vehicle-fitment"))return "referencia y aplicaciÃ³n con fuentes Â· confirma VIN";
-  if(claims.has("reference"))return "referencia con fuente Â· aplicaciÃ³n pendiente";
-  if(claims.has("vehicle-fitment"))return "aplicaciÃ³n con fuente Â· referencia pendiente";
-  return "pendiente de auditorÃ­a";
-}
-function retailerMarkup(part){
-  if(!canOfferPurchaseSearch(part))return '<p class="small">Enlaces de compra ocultos: faltan fuentes de referencia y aplicaciÃ³n para este vehÃ­culo.</p>';
-  var links=buildRetailerSearchLinks(part.oem,part.nombre);
-  if(!links.length)return '<p class="small">La ficha no contiene una referencia que pueda buscarse en tiendas.</p>';
-  return '<div class="retailer-links">'+links.map(function(link){return '<a class="btn-ghost" href="'+link.url+'" target="_blank" rel="noopener noreferrer">Buscar '+link.reference+' en '+link.retailer+'</a>';}).join('')+'</div>';
-}
-
-/* ============ CATÃLOGO ============ */
-var buildStorage=null;try{buildStorage=window.localStorage;}catch{}
-function restoreBuild(){
-  return loadBuildState(buildStorage,catalog.vehicle.id,PARTS,UPGRADES).map(function(item){
-    var record=item.kind==="pieza"?partById(item.id):upById(item.id);
-    return {kind:item.kind,id:item.id,nombre:item.kind==="pieza"?record.nombre+" (serie)":record.nombre,status:item.status,repairReadiness:item.repairReadiness,precio:null,manoObra:null,itv:"REVISAR"};
-  });
-}
-var selectedId="vanos", sysFilter="Todos", build=restoreBuild(), activePrepKey="";var systems=["Todos"]; PARTS.forEach(function(p){if(systems.indexOf(p.sistema)<0)systems.push(p.sistema);});
-var sysChips=document.getElementById('sysChips');
-systems.forEach(function(s){
-  var b=document.createElement('button');b.textContent=s;b.setAttribute('aria-pressed',s==="Todos"?"true":"false");
-  b.addEventListener('click',function(){sysFilter=s;sysChips.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-pressed',x===b?"true":"false");});renderList();});
-  sysChips.appendChild(b);
-});
-function renderList(){
-  var q=normalizeObdText(document.getElementById('q').value.trim());
-  var toks=q.split(/\s+/).filter(function(t){return t.length>=2;});
-  var box=document.getElementById('partList');box.innerHTML="";
-  var shown=0;
-  PARTS.filter(function(p){
-    if(sysFilter!=="Todos"&&p.sistema!==sysFilter)return false;
-    if(!toks.length)return true;
-    var hasReference=hasSourcedReference(p);
-    var hay=normalizeObdText(p.nombre+" "+(hasReference?p.oem:"")+" "+p.sistema+" "+p.ubicacion+" "+p.obd.join(" ")+" "+p.sintomas.join(" "));
-    return toks.every(function(t){return hay.indexOf(t)>=0;});
-  }).forEach(function(p){shown++;
-    var b=document.createElement('button');b.className="partbtn";b.setAttribute('aria-current',p.id===selectedId?"true":"false");
-    b.innerHTML='<span class="nm">'+p.n+'. '+p.nombre+'</span><span class="ref mono">'+(hasSourcedReference(p)?p.oem:"referencia pendiente de auditar")+'</span> Â· <span class="ref">'+p.sistema+' Â· '+auditLabel(p)+'</span>';
-    b.addEventListener('click',function(){selectPart(p.id,true);});
-    box.appendChild(b);
-  });
-  if(!box.children.length)box.innerHTML='<p class="small">Nada con ese criterio. Prueba con una referencia, un cÃ³digo OBD o un sÃ­ntoma.</p>';
-  document.getElementById('catCount').textContent=shown+" de "+PARTS.length+" piezas"+(sysFilter!=="Todos"?" Â· sistema "+sysFilter:"")+(toks.length?" Â· con ese criterio":"");
-}
-document.getElementById('q').addEventListener('input',renderList);
-
-/* ============ FICHA ============ */
-function diffDots(d){var s='<span class="diff" aria-label="Dificultad '+d+' de 5">';for(var i=1;i<=5;i++)s+='<i class="'+(i<=d?'on':'')+'"></i>';return s+'</span>';}
-function renderDetail(){
-  var p=partById(selectedId); if(!p)return;
-  var ups=UPGRADES.filter(function(u){return u.pieza===p.id;});
-  var sourcedReference=sourcesFor(p,"reference").length>0;
-  var h='<h3 style="font-size:22px">'+p.n+'. '+p.nombre+'</h3>';
-  h+='<p style="margin:5px 0"><span class="mono" style="font-weight:600;font-size:16px">'+(sourcedReference?p.oem:"Referencia pendiente de auditar")+'</span></p>';
-  h+=itvBadge("REVISAR","no hay dictamen de homologaciÃ³n registrado para esta combinaciÃ³n");
-  h+='<div class="data-warning"><strong>Compatibilidad pendiente de confirmar.</strong> Una referencia o una bÃºsqueda por matrÃ­cula no confirma por sÃ­ sola el ajuste a este coche. Comprueba los Ãºltimos 7 caracteres del VIN en un catÃ¡logo BMW y compara la referencia de la pieza antigua.</div>';
-  h+='<dl class="kv"><dt>Sistema</dt><dd>'+p.sistema+'</dd><dt>UbicaciÃ³n</dt><dd>'+p.ubicacion+' <span class="small">(aproximada; sin plano de reparaciÃ³n verificado)</span></dd><dt>Referencia</dt><dd>'+sourceMarkup(p,"reference")+'</dd><dt>AplicaciÃ³n</dt><dd>'+sourceMarkup(p,"vehicle-fitment")+'<span class="small">La aplicaciÃ³n del catÃ¡logo aÃºn debe confirmarse con el VIN del vehÃ­culo.</span></dd></dl>';
-  if(p.obd.length)h+='<p class="small"><strong>CÃ³digos OBD de la semilla:</strong> <span class="mono">'+p.obd.join(' Â· ')+'</span></p>';
-  h+='<p class="small">SÃ­ntomas de la semilla: '+p.sintomas.join(', ')+' Â· sirven para orientar una bÃºsqueda, no para confirmar un diagnÃ³stico.</p>';
-  h+='<h3>Ruta para cambiar esta pieza</h3><ol class="next-steps"><li><strong>Confirma la referencia</strong><span>Compara el nÃºmero de la pieza antigua con el catÃ¡logo y la ficha.</span></li><li><strong>Confirma el ajuste</strong><span>Usa el VIN en un catÃ¡logo BMW y comprueba la fecha de fabricaciÃ³n y variante.</span></li><li><strong>Prepara el trabajo</strong><span>Consigue el procedimiento de taller aplicable, herramientas y pares de apriete antes de desmontar.</span></li></ol>';
-  h+='<h3>Precio y bÃºsquedas en tienda</h3>'+priceEstimateMarkup(p)+'<p class="small">Las bÃºsquedas de AUTODOC y Amazon pueden devolver recambio aftermarket y no confirman compatibilidad. Verifica el OEM exacto y el VIN antes de comprar.</p>'+retailerMarkup(p);
-  h+='<h3>GuÃ­a de reparaciÃ³n</h3><p class="data-warning">TodavÃ­a no hay instrucciones de desmontaje, pares de apriete, tiempos ni lista de herramientas vinculados a un manual de taller verificable para este perfil. No uses los valores heredados como instrucciones de reparaciÃ³n.</p>';
-  h+='<p class="small">VerificaciÃ³n externa: <a href="https://www.realoem.com/bmw/en/select" target="_blank" rel="noopener noreferrer">catÃ¡logo BMW por nÃºmero de bastidor (Ãºltimos 7 caracteres)</a> Â· <a href="https://www.b-parts.com/es/faqs/el-recambio" target="_blank" rel="noopener noreferrer">por quÃ© una bÃºsqueda por matrÃ­cula no garantiza la compatibilidad</a>.</p>';
-  h+='<div class="detail-actions"><button class="btn" id="addPartBtn">AÃ±adir recambio a mi build</button></div>';
-  if(ups.length){
-    h+='<h3 style="margin-top:14px">Modificaciones propuestas para esta pieza</h3>';
-    ups.forEach(function(u){
-      h+='<div class="upcard" style="margin-top:7px"><strong>'+u.nombre+'</strong>'+priceEstimateMarkup(u)+'<p class="small">Rendimiento, compatibilidad e ITV se evalÃºan aparte.</p>'+itvBadge("REVISAR","consulta la documentaciÃ³n del kit y una estaciÃ³n ITV antes de montarlo")+'<div class="detail-actions"><button class="btn-ghost" data-addup="'+u.id+'">AÃ±adir a mi build (pendiente de validar)</button></div></div>';
-    });
-  }
-  document.getElementById('detail').innerHTML=h;
-  var ab=document.getElementById('addPartBtn');
-  if(ab)ab.addEventListener('click',function(){flashBtn(ab,addToBuild({kind:"pieza",id:p.id,nombre:p.nombre+" (serie)",precio:null,manoObra:null,itv:"REVISAR"}));});
-  document.querySelectorAll('[data-addup]').forEach(function(b){b.addEventListener('click',function(){var u=upById(b.getAttribute('data-addup'));flashBtn(b,addToBuild({kind:"upgrade",id:u.id,nombre:u.nombre,precio:null,manoObra:null,itv:"REVISAR",homo:null}));});});
-}
-
-/* ============ BUILD ============ */
-function addToBuild(item){
-  for(var i=0;i<build.length;i++)if(build[i].id===item.id&&build[i].kind===item.kind){renderBuild();return false;}
-  if(!BUILD_STATUSES.includes(item.status))item.status="planned";
-  build.push(item);renderBuild();return true;
-}
-function flashBtn(btn,added){
-  if(!btn)return;var old=btn.textContent;btn.textContent=added?"AÃ±adido âœ“":"Ya estÃ¡ en tu build";
-  setTimeout(function(){btn.textContent=old;},1400);
-}
-function compatAlerts(){
-  return evaluateBuildRules(catalog.compatibilityRules,build,catalog.vehicle.id);
-}
-function worstItv(){return "REVISAR";}
-function renderBuild(){
-  var box=document.getElementById('buildBody');
-  build.forEach(function(item){if(!BUILD_STATUSES.includes(item.status))item.status="planned";});
-  if(!build.length){box.innerHTML='<p class="small">Build vacÃ­a. AÃ±ade recambios desde la ficha o upgrades desde el simulador, o carga un preset.</p>';}
-  else{
-    var statusLabels={planned:"Planificada",purchased:"Comprada",installed:"Montada"};
-    var h='<table class="build"><tr><th>Elemento</th><th>Estado</th><th class="n">Precio ES</th><th></th></tr>';
-    build.forEach(function(b,i){
-      var options=BUILD_STATUSES.map(function(status){return '<option value="'+status+'"'+(b.status===status?' selected':'')+'>'+statusLabels[status]+'</option>';}).join('');
-      h+='<tr><td>'+b.nombre+'</td><td><select class="build-status" data-state="'+i+'" aria-label="Estado de '+escapeHtml(b.nombre)+'">'+options+'</select><span class="small build-itv-state">ITV por revisar</span></td><td class="n">'+buildItemPriceMarkup(b)+'</td><td class="n"><button class="btn-ghost" data-rm="'+i+'" aria-label="Quitar '+escapeHtml(b.nombre)+'">âœ•</button></td></tr>';
-    });
-    h+='</table>';box.innerHTML=h;
-    box.querySelectorAll('[data-rm]').forEach(function(btn){btn.addEventListener('click',function(){build.splice(parseInt(btn.getAttribute('data-rm'),10),1);renderBuild();});});
-    box.querySelectorAll('[data-state]').forEach(function(select){select.addEventListener('change',function(){build[parseInt(select.getAttribute('data-state'),10)].status=select.value;renderBuild();});});
-  }
-  renderRepairPrep();
-  var totalEstimate=build.reduce(function(total,item){var range=buildItemPriceRange(item);if(!range)return total;return {low:total.low+range[0],high:total.high+range[1],count:total.count+1};},{low:0,high:0,count:0});
-  var missingPrices=build.length-totalEstimate.count;
-  var diyText=totalEstimate.count?euroFormat.format(totalEstimate.low)+' â€“ '+euroFormat.format(totalEstimate.high)+' aprox. (Â±25%)':'Sin estimaciones espaÃ±olas';
-  if(missingPrices&&totalEstimate.count)diyText='Parcial: '+diyText+' Â· faltan '+missingPrices;
-  document.getElementById('totDiy').textContent=build.length?diyText:"Pendiente";
-  document.getElementById('totTaller').textContent=build.length?"Pendiente de tarifas de taller en EspaÃ±a":"Pendiente";
-  document.getElementById('buildItv').innerHTML=build.length?itvBadge("REVISAR","la web no determina si esta configuraciÃ³n es legal"):'<span class="small">Sin elementos todavÃ­a.</span>';
-  var hl=document.getElementById('homoLine');
-  hl.textContent=build.length?"Confirma cada modificaciÃ³n con el Manual de Reformas vigente y una estaciÃ³n ITV. No hay costes de homologaciÃ³n verificados para estos elementos.":"";
-  var alerts=compatAlerts();
-  var cb=document.getElementById('compatBox');
-  cb.innerHTML=alerts.length?alerts.map(function(rule){
-    var rec=rule.recommendation;
-    var replacement=rec.replacement;
-    var targetName=buildItemName(rec.target);
-    var replacementName=replacement?buildItemName(replacement):"";
-    var action=rec.action==="remove"||rec.action==="replace"?'<button class="btn-ghost" data-rule-action="'+escapeHtml(rule.id)+'">'+(rec.action==="remove"?"Quitar "+escapeHtml(targetName):"Sustituir "+escapeHtml(targetName)+" por "+escapeHtml(replacementName))+'</button>':'';
-    var sources=rule.sources.map(function(source){return '<li><a href="'+escapeHtml(source.url)+'" target="_blank" rel="noopener noreferrer">'+escapeHtml(source.label)+'</a> Â· consultada '+escapeHtml(source.checkedAt)+'</li>';}).join('');
-    var typeLabel={incompatible:"Incompatibilidad",replaces:"SustituciÃ³n",requires:"Requisito",alternative:"Alternativa"}[rule.type]||"Regla";
-    return '<div class="alert warnb"><strong>'+typeLabel+'</strong><p>'+escapeHtml(rule.explanation)+'</p><p><strong>RecomendaciÃ³n:</strong> '+escapeHtml(rec.text)+(replacementName?' <span>Elemento propuesto: '+escapeHtml(replacementName)+'.</span>':'')+'</p>'+action+'<ul class="source-list">'+sources+'</ul></div>';
-  }).join(''):(build.length?'<div class="alert warnb">Compatibilidad sin evaluar: no hay reglas con fuente para esta combinaciÃ³n. Confirma el ajuste por VIN antes de comprar o montar.</div>':'');
-  cb.querySelectorAll('[data-rule-action]').forEach(function(btn){btn.addEventListener('click',function(){applyCompatibilityRule(btn.getAttribute('data-rule-action'));});});
-  var saveNotice=document.getElementById('buildSaveState');
-  var saved=saveBuildState(buildStorage,catalog.vehicle.id,build);
-  if(saveNotice)saveNotice.textContent=saved?"Build guardada en este navegador; no se envÃ­a al servidor.":"No se pudo guardar en este navegador. Descarga el resumen antes de salir.";
-}
-function buildItemKey(item){return item.kind+":"+item.id;}
-function renderRepairPrep(){
-  var panel=document.getElementById("repairPrep");
-  if(!panel)return;
-  if(!build.length){panel.hidden=true;panel.innerHTML="";activePrepKey="";return;}
-  var keys=build.map(buildItemKey);
-  if(keys.indexOf(activePrepKey)<0)activePrepKey=keys[0];
-  var current=build.find(function(item){return buildItemKey(item)===activePrepKey;});
-  if(!current){panel.hidden=true;return;}
-  current.repairReadiness=normalizeRepairReadiness(current.repairReadiness);
-  var progress=getRepairReadinessProgress(current.repairReadiness);
-  var options=build.map(function(item){var key=buildItemKey(item);return '<option value="'+escapeHtml(key)+'"'+(key===activePrepKey?' selected':'')+'>'+escapeHtml(item.nombre)+'</option>';}).join('');
-  var checks=REPAIR_READINESS_STEPS.map(function(step){return '<label class="repair-check"><input type="checkbox" data-repair-check="'+step.id+'"'+(current.repairReadiness[step.id]?' checked':'')+'><span>'+escapeHtml(step.label)+'</span></label>';}).join('');
-  panel.hidden=false;
-  panel.innerHTML='<h3 id="repairPrepTitle">Preparar antes de reparar</h3><p class="small">Lista previa para organizar el trabajo. No contiene instrucciones de desmontaje ni confirma compatibilidad.</p><label for="repairPrepItem">Elemento de la build</label><select id="repairPrepItem">'+options+'</select><fieldset class="repair-checklist"><legend>Comprueba antes de empezar</legend>'+checks+'</fieldset><p class="repair-progress" role="status">Comprobaciones marcadas por ti: '+progress.completed+' de '+progress.total+'.</p><p class="data-warning"><strong>No empieces sin un procedimiento de taller aplicable a esta variante.</strong> Las marcas son una nota personal: WebCocheOEM no verifica el VIN, la pieza, la seguridad ni el procedimiento. Si falta informaciÃ³n o equipo, consulta a un profesional.</p>';
-  panel.querySelector("#repairPrepItem").addEventListener("change",function(){activePrepKey=this.value;renderRepairPrep();});
-  panel.querySelectorAll("[data-repair-check]").forEach(function(input){input.addEventListener("change",function(){
-    var item=build.find(function(candidate){return buildItemKey(candidate)===activePrepKey;});
-    if(!item)return;
-    item.repairReadiness=normalizeRepairReadiness(item.repairReadiness);
-    item.repairReadiness[input.getAttribute("data-repair-check")]=input.checked;
-    renderBuild();
-  });});
-}
-function escapeHtml(value){return String(value).replace(/[&<>"']/g,function(char){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char];});}
-function buildItemName(reference){
-  var source=reference.kind==="pieza"?partById(reference.id):upById(reference.id);
-  return source?source.nombre:"elemento no disponible";
-}
-function buildItemRecord(item){return item.kind==="pieza"?partById(item.id):upById(item.id);}
-function buildItemPriceRange(item){
-  var record=buildItemRecord(item);
-  var ranges=(record?spanishPriceSources(record):[]).map(function(source){return estimatePriceRange(source.price.amount,0.25);});
-  if(!ranges.length)return null;
-  return ranges.reduce(function(total,range){return [Math.min(total[0],range[0]),Math.max(total[1],range[1])];},ranges[0]);
-}
-function buildItemPriceMarkup(item){
-  var range=buildItemPriceRange(item);
-  return range?'<span class="build-price">'+euroFormat.format(range[0])+'â€“'+euroFormat.format(range[1])+'<small>Â±25%</small></span>':'<span class="small">pendiente</span>';
-}
-function buildItemFromReference(reference){
-  if(reference.kind==="pieza"){
-    var part=partById(reference.id);
-    return part?{kind:"pieza",id:part.id,nombre:part.nombre+" (serie)",precio:null,manoObra:null,itv:"REVISAR"}:null;
-  }
-  var upgrade=upById(reference.id);
-  return upgrade?{kind:"upgrade",id:upgrade.id,nombre:upgrade.nombre,precio:null,manoObra:null,itv:"REVISAR",homo:null}:null;
-}
-function applyCompatibilityRule(ruleId){
-  var rule=(catalog.compatibilityRules||[]).find(function(candidate){return candidate.id===ruleId;});
-  if(!rule)return;
-  var target=rule.recommendation.target;
-  if(!build.some(function(item){return item.kind===target.kind&&item.id===target.id;}))return;
-  build=build.filter(function(item){return !(item.kind===target.kind&&item.id===target.id);});
-  if(rule.recommendation.action==="replace"&&rule.recommendation.replacement){
-    var replacement=buildItemFromReference(rule.recommendation.replacement);
-    if(replacement&&!build.some(function(item){return item.kind===replacement.kind&&item.id===replacement.id;}))build.push(replacement);
-  }
-  renderBuild();
-}
-document.getElementById('clearBuild').addEventListener('click',function(){build=[];renderBuild();});
-document.getElementById('dlBuild').addEventListener('click',function(){
-  if(!build.length){flashBtn(this,false);return;}
-  var lines=["WebCocheOEM â€” Mi build","BMW Serie 1 (E87) 118i Â· N46B20B Â· Pre-LCI (UF31/UF32)","Fecha: "+new Date().toLocaleDateString('es-ES'),""];
-  var statusLabels={planned:"planificada",purchased:"comprada",installed:"montada"};
-  build.forEach(function(b){var range=buildItemPriceRange(b);var readiness=getRepairReadinessProgress(b.repairReadiness);lines.push("- "+b.nombre+" Â· estado "+(statusLabels[b.status]||"planificada")+" Â· precio ES "+(range?euroFormat.format(range[0])+"â€“"+euroFormat.format(range[1])+" aprox. (Â±25%)":"pendiente")+" Â· preparaciÃ³n anotada: "+readiness.completed+"/"+readiness.total+" (no validada por la web) Â· compatibilidad/ITV pendiente");});
-  var totals=build.reduce(function(total,item){var range=buildItemPriceRange(item);return range?{low:total.low+range[0],high:total.high+range[1],count:total.count+1}:total;},{low:0,high:0,count:0});
-  lines.push("","Total parcial de recambios EspaÃ±a: "+(totals.count?euroFormat.format(totals.low)+"â€“"+euroFormat.format(totals.high)+" aprox. (Â±25%)":"pendiente")+".","Las estimaciones no incluyen portes ni mano de obra; la compatibilidad y legalidad deben confirmarse para el VIN/configuraciÃ³n exactos.","La build se guarda en el navegador; no contiene VIN ni matrÃ­cula.");
-  var blob=new Blob([lines.join("\n")],{type:"text/plain;charset=utf-8"});
-  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download="build-webcocheoem-e87.txt";document.body.appendChild(a);a.click();a.remove();
-  setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
-  flashBtn(this,true);
-});
-document.querySelectorAll('[data-preset]').forEach(function(b){b.addEventListener('click',function(){
-  var k=b.getAttribute('data-preset');build=[];
-  if(k==="calle"){["up-panel","up-frenos"].forEach(function(id){var u=upById(id);build.push({kind:"upgrade",id:u.id,nombre:u.nombre,precio:null,manoObra:null,itv:"REVISAR",homo:null});});}
-  if(k==="mant"){["filtro","tapa","termostato"].forEach(function(id){var p=partById(id);build.push({kind:"pieza",id:p.id,nombre:p.nombre+" (serie)",precio:null,manoObra:null,itv:"REVISAR"});});}
-  if(k==="homo"){["up-roscada","up-stage1"].forEach(function(id){var u=upById(id);build.push({kind:"upgrade",id:u.id,nombre:u.nombre,precio:null,manoObra:null,itv:"REVISAR",homo:null});});}
-  renderBuild();
-});});
-
-/* ============ UPGRADES GRID ============ */
-var ug=document.getElementById('upGrid');
-UPGRADES.forEach(function(u){
-  var d=document.createElement('div');d.className="upcard";
-  d.innerHTML='<h3>'+u.nombre+'</h3><span class="small">Sobre: '+(u.pieza?partById(u.pieza).nombre:(u.piezaTxt||'sin ficha en la semilla'))+'</span>'+priceEstimateMarkup(u)+'<p class="small">Rendimiento, compatibilidad e ITV se evalÃºan aparte. Un filtro universal no es automÃ¡ticamente compatible con el E87.</p>'+itvBadge("REVISAR","revisa ficha del componente y homologaciÃ³n aplicable")+'<div class="detail-actions"><button class="btn-ghost">AÃ±adir a la build (pendiente de validar)</button></div>';
-  d.querySelector('button').addEventListener('click',function(){var btn=this;flashBtn(btn,addToBuild({kind:"upgrade",id:u.id,nombre:u.nombre,precio:null,manoObra:null,itv:"REVISAR",homo:null}));});
-  ug.appendChild(d);
-});
-
-/* ============ OBD / SÃNTOMAS ============ */
-function searchObd(){
-  var raw=document.getElementById('obdQ').value;
-  var box=document.getElementById('obdResult');
-  if(!raw.trim()){box.innerHTML="";return;}
-  var hits=searchObdCatalog(raw,PARTS);
-  if(!hits.length){box.innerHTML='<div class="alert warnb">Sin coincidencia en la semilla actual. Revisa el cÃ³digo (formato P0xxx) o prueba con los accesos rÃ¡pidos de abajo.</div>';return;}
-  box.innerHTML=hits.map(function(p){return '<div class="alert warnb">Coincidencia orientativa de la semilla: <button class="btn-ghost" data-goto="'+p.id+'">'+p.nombre+'</button> <span class="mono">'+(hasSourcedReference(p)?p.oem:"referencia pendiente de auditar")+'</span> â€” confirma la aplicaciÃ³n con el VIN antes de comprar o reparar.</div>';}).join('');
-  box.querySelectorAll('[data-goto]').forEach(function(b){b.addEventListener('click',function(){selectPart(b.getAttribute('data-goto'),true);});});
-}
-document.getElementById('obdBtn').addEventListener('click',searchObd);
-document.getElementById('obdQ').addEventListener('keydown',function(e){if(e.key==='Enter')searchObd();});
-/* accesos rÃ¡pidos: cÃ³digos presentes en la semilla + sÃ­ntomas frecuentes de las fichas */
-(function(){
-  var chips=[];PARTS.forEach(function(p){p.obd.forEach(function(c){if(chips.indexOf(c)<0)chips.push(c);});});
-  ["pedal de freno duro","fuga de refrigerante","tirones en frÃ­o","temperatura alta","olor a aceite quemado","vibraciÃ³n al frenar"].forEach(function(s){chips.push(s);});
-  var box=document.getElementById('obdChips');
-  chips.forEach(function(c){
-    var b=document.createElement('button');b.type="button";b.textContent=c;
-    b.addEventListener('click',function(){document.getElementById('obdQ').value=c;searchObd();});
-    box.appendChild(b);
-  });
-})();
-
-/* ============ IDENTIFICACIÃ“N ============ */
-document.getElementById('idForm').addEventListener('submit',function(e){
-  e.preventDefault();
-  var res=document.getElementById('idResult');
-  res.className="warn";
-  res.textContent="Perfil manual activo: BMW E87 118i Pre-LCI N46B20B, UF31/UF32, 5 puertas. La compatibilidad final de piezas debe confirmarse por VIN en el catÃ¡logo BMW.";
-});
-
-/* ============ PREPARAR CONSULTA ITV ============ */
-var itvChangeSelect=document.getElementById('itvChange');
-UPGRADES.forEach(function(upgrade){
-  var option=document.createElement('option');
-  option.value=upgrade.id;
-  option.textContent=upgrade.nombre;
-  itvChangeSelect.insertBefore(option,itvChangeSelect.querySelector('option[value="other"]'));
-});
-var itvDraftValue="";
-document.getElementById('itvQueryForm').addEventListener('submit',function(e){
-  e.preventDefault();
-  var selected=itvChangeSelect.value;
-  var upgrade=selected!=="other"?upById(selected):null;
-  var changeName=upgrade?upgrade.nombre:"Otra modificaciÃ³n";
-  var brand=document.getElementById('itvBrand').value.trim();
-  var reference=document.getElementById('itvReference').value.trim();
-  var description=document.getElementById('itvDescription').value.trim();
-  var docs=Array.from(document.querySelectorAll('input[name="itvDocs"]:checked')).map(function(input){return input.value;});
-  var lines=[
-    "CONSULTA PREVIA SOBRE UNA MODIFICACIÃ“N â€” WebCocheOEM",
-    "Fecha de preparaciÃ³n: "+new Date().toLocaleDateString('es-ES'),
-    "VehÃ­culo indicado: BMW Serie 1 E87 118i Pre-LCI Â· N46B20B Â· UF31/UF32 Â· 5 puertas",
-    "IdentificaciÃ³n manual: confirmar variante y aplicaciÃ³n por VIN con la estaciÃ³n ITV o el servicio consultado.",
-    "",
-    "Cambio: "+changeName,
-    "Marca: "+(brand||"no indicada"),
-    "Referencia/modelo: "+(reference||"no indicado"),
-    "DescripciÃ³n del cambio respecto al vehÃ­culo de serie:",
-    description,
-    "",
-    "DocumentaciÃ³n disponible: "+(docs.length?docs.join("; "):"no he indicado documentaciÃ³n disponible"),
-    "",
-    "Preguntas para la estaciÃ³n ITV o el servicio de homologaciÃ³n:",
-    "1. Â¿Este cambio concreto se considera reforma para esta variante y quÃ© cÃ³digo del Manual de Reformas se aplica?",
-    "2. Â¿QuÃ© documentaciÃ³n, certificados y agentes intervinientes exige este caso?",
-    "3. Â¿Se necesita proyecto, informe de conformidad, certificado de taller u otra documentaciÃ³n?",
-    "4. Â¿CuÃ¡ndo debe inspeccionarse y quÃ© anotaciÃ³n, si alguna, corresponde en la documentaciÃ³n del vehÃ­culo?",
-    "",
-    "Fuentes oficiales para comprobar la versiÃ³n vigente:",
-    "Manual de Reformas: https://industria.gob.es/Calidad-Industrial/vehiculos/Paginas/homologacion-vehiculos.aspx",
-    "Procedimiento ITV: https://industria.gob.es/Calidad-Industrial/vehiculos/Paginas/inspeccion-tecnica-vehiculos.aspx",
-    "",
-    "Este resumen organiza una consulta; no es un dictamen de legalidad ni sustituye la confirmaciÃ³n de la variante, el componente y la documentaciÃ³n aplicable."
-  ];
-  itvDraftValue=lines.join("\n");
-  document.getElementById('itvDraftText').textContent=itvDraftValue;
-  document.getElementById('itvDraft').hidden=false;
-  document.getElementById('itvDraftStatus').textContent="Se generÃ³ en este navegador; no se ha enviado ni guardado en un servidor.";
-});
-document.getElementById('copyItvDraft').addEventListener('click',function(){
-  var status=document.getElementById('itvDraftStatus');
-  if(!itvDraftValue)return;
-  if(!navigator.clipboard||!navigator.clipboard.writeText){status.textContent="No se pudo usar el portapapeles. Puedes seleccionar el texto o descargar el resumen.";return;}
-  navigator.clipboard.writeText(itvDraftValue).then(function(){status.textContent="Resumen copiado al portapapeles.";}).catch(function(){status.textContent="No se pudo copiar. Puedes seleccionar el texto o descargar el resumen.";});
-});
-document.getElementById('downloadItvDraft').addEventListener('click',function(){
-  if(!itvDraftValue)return;
-  var blob=new Blob([itvDraftValue],{type:"text/plain;charset=utf-8"});
-  var url=URL.createObjectURL(blob);
-  var link=document.createElement('a');link.href=url;link.download="consulta-itv-webcocheoem-e87.txt";document.body.appendChild(link);link.click();link.remove();
-  setTimeout(function(){URL.revokeObjectURL(url);},2000);
-  document.getElementById('itvDraftStatus').textContent="Resumen descargado en este dispositivo.";
-});
-
-/* ============ SELECCIÃ“N + 3D (hooks definidos tras init) ============ */
-var focusPin=null;
-function selectPart(id,focus){selectedId=id;renderList();renderDetail();if(focus&&focusPin)focusPin(id);if(focus&&window.innerWidth<=720){var dh=document.getElementById('detH');if(dh)dh.scrollIntoView({behavior:'smooth',block:'start'});}}
-renderList();renderDetail();renderBuild();
-
-/* ============ THREE Â· VISOR ============ */
-var stage=document.getElementById('stage'),statusEl=document.getElementById('stageStatus');
-var scene,camera,renderer,controls,carGroup,baseGroup,hoodPivot,pinMeshes=[],partMeshes=[],liftOn=false,carLiftY=0;
-var bodyMats=[],keysDown={};
-function makeLabelSprite(num){
-  var c=document.createElement('canvas');c.width=96;c.height=96;var g=c.getContext('2d');
-  g.beginPath();g.arc(48,48,40,0,Math.PI*2);g.fillStyle='#1c69d4';g.fill();g.lineWidth=6;g.strokeStyle='#ffffff';g.stroke();
-  g.fillStyle='#fff';g.font='bold 44px Barlow, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(String(num),48,50);
-  var tex=new THREE.CanvasTexture(c);var m=new THREE.SpriteMaterial({map:tex,depthTest:false,transparent:true});
-  var s=new THREE.Sprite(m);s.scale.set(0.22,0.22,1);s.renderOrder=20;return s;
-}
-function init3D(){
-  scene=new THREE.Scene();scene.fog=new THREE.Fog(0x10151a,14,30);
-  camera=new THREE.PerspectiveCamera(42,stage.clientWidth/stage.clientHeight,0.1,100);
-  camera.position.set(5.4,2.5,5.6);  renderer=new THREE.WebGLRenderer({antialias:true});
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
-  renderer.setSize(stage.clientWidth,stage.clientHeight);
-  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;
-  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
-  stage.appendChild(renderer.domElement);
-  controls=new OrbitControls(camera,renderer.domElement);
-  controls.target.set(0,0.65,0);controls.enableDamping=true;controls.maxPolarAngle=Math.PI*0.62;controls.minDistance=2.2;controls.maxDistance=13;
-  var key=new THREE.DirectionalLight(0xffffff,2.4);key.position.set(5,8,4);key.castShadow=true;key.shadow.mapSize.set(1024,1024);scene.add(key);
-  scene.add(new THREE.HemisphereLight(0xbdd3e8,0x1a1d20,0.7));
-  var rim=new THREE.DirectionalLight(0x7fb2ff,1.1);rim.position.set(-6,3,-5);scene.add(rim);
-  // suelo de taller
-  var ground=new THREE.Mesh(new THREE.CircleGeometry(16,48),new THREE.MeshStandardMaterial({color:0x1a2026,roughness:0.95}));
-  ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
-  var grid=new THREE.GridHelper(24,48,0x2c3944,0x232c34);grid.position.y=0.01;scene.add(grid);
-  carGroup=new THREE.Group();scene.add(carGroup);
-  baseGroup=buildCar();carGroup.add(baseGroup);
-  buildPins();
-  // elevador (postes)
-  var lift=new THREE.Group();lift.name="lift";
-  var postMat=new THREE.MeshStandardMaterial({color:0xc9a227,roughness:0.5,metalness:0.4});
-  [-2.6,2.6].forEach(function(z){var post=new THREE.Mesh(new THREE.BoxGeometry(0.22,2.6,0.22),postMat);post.position.set(0,1.3,z);post.castShadow=true;lift.add(post);});
-  lift.visible=false;scene.add(lift);scene.userData.lift=lift;
-  animate();
-}
-function buildCar(){
-  partMeshes.length=0;
-  var g=new THREE.Group();
-  var paint=new THREE.MeshStandardMaterial({color:0x7d868e,roughness:0.42,metalness:0.25});
-  var paintLow=new THREE.MeshStandardMaterial({color:0x5b636a,roughness:0.5,metalness:0.2});
-  bodyMats=[paint,paintLow];
-  // Silueta lateral E87 extrusionada (largo X, alto Y, ancho Z)
-  var s=new THREE.Shape();
-  s.moveTo(-2.02,0.34);s.lineTo(2.02,0.34);s.quadraticCurveTo(2.18,0.38,2.16,0.62);s.quadraticCurveTo(2.14,0.8,1.95,0.86);
-  s.lineTo(1.02,0.95);s.lineTo(0.52,1.36);s.quadraticCurveTo(0.42,1.42,-0.05,1.42);s.lineTo(-1.2,1.42);
-  s.quadraticCurveTo(-1.8,1.4,-1.98,1.05);s.quadraticCurveTo(-2.1,0.8,-2.06,0.55);s.quadraticCurveTo(-2.04,0.4,-2.02,0.34);
-  var bodyGeo=new THREE.ExtrudeGeometry(s,{depth:1.5,bevelEnabled:true,bevelThickness:0.09,bevelSize:0.08,bevelSegments:3,steps:1});
-  var body=new THREE.Mesh(bodyGeo,paint);body.position.z=-0.75;body.castShadow=true;body.receiveShadow=true;g.add(body);
-  // zÃ³calo inferior
-  var skirt=new THREE.Mesh(new THREE.BoxGeometry(3.7,0.2,1.62),paintLow);skirt.position.set(0,0.3,0);skirt.castShadow=true;g.add(skirt);
-  // cristales laterales
-  var glassMat=new THREE.MeshPhysicalMaterial({color:0x10161c,roughness:0.08,metalness:0.2,transparent:true,opacity:0.92});
-  bodyMats.push(glassMat);
-  var gs=new THREE.Shape();
-  gs.moveTo(0.42,1.02);gs.lineTo(0.52,1.33);gs.lineTo(-0.1,1.35);gs.lineTo(-1.18,1.35);gs.lineTo(-1.72,1.08);gs.lineTo(-1.55,1.02);gs.lineTo(-0.55,1.02);gs.lineTo(-0.5,1.33);gs.lineTo(-0.42,1.02);gs.lineTo(0.05,1.02);gs.lineTo(0.08,1.33);gs.lineTo(0.14,1.02);gs.closePath();
-  [0.845,-0.845].forEach(function(z){var gm=new THREE.Mesh(new THREE.ShapeGeometry(gs),glassMat);gm.position.z=z;if(z<0)gm.rotation.y=Math.PI;g.add(gm);});
-  // parabrisas y luneta
-  var shield=new THREE.Mesh(new THREE.BoxGeometry(0.04,0.52,1.3),glassMat);shield.position.set(0.56,1.18,0);shield.rotation.z=-0.62;g.add(shield);
-  var rearG=new THREE.Mesh(new THREE.BoxGeometry(0.04,0.5,1.28),glassMat);rearG.position.set(-1.85,1.16,0);rearG.rotation.z=0.5;g.add(rearG);
-  // riÃ±ones + faros
-  var dark=new THREE.MeshStandardMaterial({color:0x14181b,roughness:0.5,metalness:0.3});
-  [-0.28,0.28].forEach(function(z){var k=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.2,0.34),dark);k.position.set(2.14,0.62,z);g.add(k);});
-  var lampMat=new THREE.MeshStandardMaterial({color:0xd9e6f2,roughness:0.15,metalness:0.6,emissive:0x2a3d52,emissiveIntensity:0.5});
-  [-0.62,0.62].forEach(function(z){var l=new THREE.Mesh(new THREE.BoxGeometry(0.07,0.13,0.42),lampMat);l.position.set(2.13,0.72,z);g.add(l);
-    var t=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.1,0.4),new THREE.MeshStandardMaterial({color:0x7d1610,roughness:0.3,emissive:0x3d0803,emissiveIntensity:0.6}));t.position.set(-2.1,0.82,z);g.add(t);});
-  // capÃ³ articulado
-  hoodPivot=new THREE.Group();hoodPivot.position.set(1.0,0.97,0);
-  var hood=new THREE.Mesh(new THREE.BoxGeometry(1.02,0.045,1.5),paint);hood.position.set(0.5,0.02,0);hood.castShadow=true;hoodPivot.add(hood);g.add(hoodPivot);
-  bodyMats.push(paint);
-  // ===== motor (bajo el capÃ³) =====
-  var eng=new THREE.Group();eng.position.set(0.95,0.52,0);g.add(eng);
-  var blockMat=new THREE.MeshStandardMaterial({color:0x2c3136,roughness:0.45,metalness:0.7});
-  var aluMat=new THREE.MeshStandardMaterial({color:0x9aa2a8,roughness:0.3,metalness:0.85});
-  var block=new THREE.Mesh(new THREE.BoxGeometry(0.95,0.34,0.66),blockMat);block.position.y=0.1;block.castShadow=true;eng.add(block);
-  var cover=new THREE.Mesh(new THREE.BoxGeometry(0.85,0.11,0.5),new THREE.MeshStandardMaterial({color:0x191d20,roughness:0.35,metalness:0.3}));cover.position.y=0.33;cover.userData.partId="tapa";eng.add(cover);partMeshes.push(cover);
-  for(var i=0;i<4;i++){var stripe=new THREE.Mesh(new THREE.BoxGeometry(0.8,0.02,0.05),aluMat);stripe.position.set(0,0.39,-0.15+i*0.1);eng.add(stripe);}
-  var vanos=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.09,0.07,20),aluMat);vanos.rotation.z=Math.PI/2;vanos.position.set(0.53,0.3,0.14);vanos.userData.partId="vanos";eng.add(vanos);partMeshes.push(vanos);
-  var servo=new THREE.Mesh(new THREE.CylinderGeometry(0.055,0.055,0.2,14),blockMat);servo.rotation.x=Math.PI/2;servo.position.set(0.15,0.42,-0.1);servo.userData.partId="valvetronic";eng.add(servo);partMeshes.push(servo);
-  var airbox=new THREE.Mesh(new THREE.BoxGeometry(0.55,0.2,0.34),dark);airbox.position.set(-0.05,0.3,0.52);airbox.userData.partId="caja";eng.add(airbox);partMeshes.push(airbox);
-  var thermo=new THREE.Mesh(new THREE.SphereGeometry(0.06,14,12),aluMat);thermo.position.set(0.55,0.12,-0.25);thermo.userData.partId="termostato";eng.add(thermo);partMeshes.push(thermo);
-  var vac=new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.08,0.06,16),blockMat);vac.rotation.z=Math.PI/2;vac.position.set(-0.52,0.3,0.2);vac.userData.partId="bomba-vacio";eng.add(vac);partMeshes.push(vac);
-  var brida=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.12,0.16),dark);brida.position.set(-0.52,0.28,-0.22);brida.userData.partId="brida";eng.add(brida);partMeshes.push(brida);
-  // radiador frontal
-  var rad=new THREE.Mesh(new THREE.BoxGeometry(0.07,0.42,1.15),aluMat);rad.position.set(2.02,0.6,0);rad.userData.partId="radiador";g.add(rad);partMeshes.push(rad);
-  // escape por los bajos
-  var curve=new THREE.CatmullRomCurve3([new THREE.Vector3(0.6,0.16,0.25),new THREE.Vector3(0,0.13,0.3),new THREE.Vector3(-1.2,0.13,0.3),new THREE.Vector3(-2.0,0.2,0.3)]);
-  var exh=new THREE.Mesh(new THREE.TubeGeometry(curve,24,0.045,10),aluMat);g.add(exh);
-  // ruedas + frenos + suspensiÃ³n
-  var tireMat=new THREE.MeshStandardMaterial({color:0x0c0d0e,roughness:0.92});
-  var hubMat=new THREE.MeshStandardMaterial({color:0xb9c0c6,roughness:0.25,metalness:0.9});
-  [[1.38,0.86],[1.38,-0.86],[-1.38,0.86],[-1.38,-0.86]].forEach(function(wp,idx){
-    var wheel=new THREE.Group();wheel.position.set(wp[0],0.34,wp[1]);
-    var tire=new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.34,0.23,28),tireMat);tire.rotation.x=Math.PI/2;tire.castShadow=true;wheel.add(tire);
-    var hub=new THREE.Mesh(new THREE.CylinderGeometry(0.19,0.19,0.24,20),hubMat);hub.rotation.x=Math.PI/2;wheel.add(hub);
-    for(var k2=0;k2<5;k2++){var spk=new THREE.Mesh(new THREE.BoxGeometry(0.26,0.05,0.245),hubMat);spk.rotation.z=k2*Math.PI*2/5;wheel.add(spk);}
-    g.add(wheel);
-    if(idx===0){var disc=new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.15,0.03,24),new THREE.MeshStandardMaterial({color:0xd4d9dd,roughness:0.2,metalness:0.95}));disc.rotation.x=Math.PI/2;disc.position.set(1.38,0.34,0.99);disc.userData.partId="disco";g.add(disc);partMeshes.push(disc);
-      var strut=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.035,0.55,10),new THREE.MeshStandardMaterial({color:0x8a9298,roughness:0.3,metalness:0.85}));strut.position.set(1.3,0.62,0.82);strut.rotation.x=0.25;strut.userData.partId="amortiguador";g.add(strut);partMeshes.push(strut);}
-  });
-  return g;
-}
-function buildPins(){
-  pinMeshes.forEach(function(p){carGroup.remove(p.grp);});pinMeshes=[];
-  PARTS.forEach(function(p){
-    var grp=new THREE.Group();grp.position.set(p.pin[0],p.pin[1],p.pin[2]);
-    var sph=new THREE.Mesh(new THREE.SphereGeometry(0.038,14,12),new THREE.MeshStandardMaterial({color:0x1c69d4,emissive:0x1c69d4,emissiveIntensity:0.7,roughness:0.3}));
-    sph.userData.partId=p.id;grp.add(sph);
-    var spr=makeLabelSprite(p.n);spr.position.y=0.14;grp.add(spr);
-    carGroup.add(grp);pinMeshes.push({id:p.id,grp:grp,sph:sph});
-  });
-}
-focusPin=function(id){
-  var rec=null;pinMeshes.forEach(function(p){if(p.id===id)rec=p;});
-  pinMeshes.forEach(function(p){p.sph.material.emissiveIntensity=(p.id===id)?2.2:0.7;p.sph.scale.setScalar(p.id===id?1.5:1);});
-  if(rec&&controls){var v=rec.grp.position;controls.target.set(v.x*0.6,v.y,v.z*0.6);}
-};
-/* vistas */
-var views={persp:[5.4,2.5,5.6],front:[6.4,1.1,0],side:[0,1.1,6.6],engine:[3.1,2.9,2.0],under:[3.6,0.5,3.8]};
-document.querySelectorAll('[data-view]').forEach(function(b){b.addEventListener('click',function(){
-  var v=views[b.getAttribute('data-view')];if(!v)return;
-  camera.position.set(v[0],v[1],v[2]);
-  if(b.getAttribute('data-view')==='engine'){setHood(true);controls.target.set(1.0,0.8,0);}
-  else if(b.getAttribute('data-view')==='under'){setLift(true);controls.target.set(0,0.5,0);}
-  else controls.target.set(0,0.65,0);
-});});
-var hoodOpen=false,glbHoodNodes=[],glbMats=[];
-var realModel=false,hoodNode=null;
-var modelNoteEl=document.getElementById('modelNote');
-var ORIG_NOTE=modelNoteEl?modelNoteEl.innerHTML:"";
-var REAL_NOTE='<strong>Alcance del visor 3D:</strong> el GLB disponible es una carrocerÃ­a LCI del mod de BeamNG y se usa solo para orientaciÃ³n visual. Los pins son aproximados; no muestran el despiece, las piezas internas ni una posiciÃ³n segura para meter la mano. Una guÃ­a visual de reparaciÃ³n necesita CAD/diagramas correctos para el Pre-LCI y pasos de taller enlazados a fuente. Si el modelo no carga, el esquema provisional tampoco representa piezas reales.';
-/* En el modelo real el motor va mÃ¡s adelantado y compacto que en el esquema:
-   la brida y la bomba de vacÃ­o (trasera de culata) se recolocan sobre el bloque. */
-var REAL_PIN_X={"brida":1.05,"bomba-vacio":1.05};
-function layoutPins(){
-  pinMeshes.forEach(function(p,i){
-    var pin=PARTS[i].pin, x=pin[0];
-    if(realModel&&REAL_PIN_X[p.id]!==undefined)x=REAL_PIN_X[p.id];
-    p.grp.position.set(x,pin[1],realModel?-pin[2]:pin[2]);
-  });
-}
-function setHood(open){
-  // Con un .glb real cargado: se ocultan los nodos cuyo nombre sea capÃ³/hood/bonnet.
-  if(scene&&scene.userData.glb){
-    if(!glbHoodNodes.length){statusEl.textContent="Este .glb no trae capÃ³ separable por nombre (hood / bonnet / capÃ³): usa Rayos X para ver el vano motor.";return;}
-    hoodOpen=open;glbHoodNodes.forEach(function(n){n.visible=!open;});
-    document.getElementById('hoodBtn').setAttribute('aria-pressed',open?"true":"false");
-    document.getElementById('hoodBtn').textContent=open?"Mostrar capÃ³":"Ocultar capÃ³";
-    statusEl.textContent=open?"CapÃ³ del .glb oculto: vano motor a la vista.":"CapÃ³ del .glb visible.";
-    return;
-  }
-  hoodOpen=open;document.getElementById('hoodBtn').setAttribute('aria-pressed',open?"true":"false");document.getElementById('hoodBtn').textContent=open?"Cerrar capÃ³":"Abrir capÃ³";
-}
-document.getElementById('hoodBtn').addEventListener('click',function(){setHood(!hoodOpen);});
-function setLift(on){liftOn=on;document.getElementById('liftBtn').setAttribute('aria-pressed',on?"true":"false");if(scene&&scene.userData.lift)scene.userData.lift.visible=on;}
-document.getElementById('liftBtn').addEventListener('click',function(){setLift(!liftOn);});
-var xray=false;
-document.getElementById('xrayBtn').addEventListener('click',function(){
-  xray=!xray;this.setAttribute('aria-pressed',xray?"true":"false");
-  bodyMats.forEach(function(m){m.transparent=xray;m.opacity=xray?0.22:0.92;m.depthWrite=!xray;});
-  glbMats.forEach(function(m){m.transparent=xray;m.opacity=xray?0.22:1;m.depthWrite=!xray;});
-});
-document.getElementById('rotBtn').addEventListener('click',function(){
-  if(!controls)return;controls.autoRotate=!controls.autoRotate;controls.autoRotateSpeed=1.1;
-  this.setAttribute('aria-pressed',controls.autoRotate?"true":"false");
-});
-/* WASD â€” solo cuando no se estÃ¡ escribiendo en un campo */
-function typingTarget(e){var t=e.target;return t&&(t.tagName==="INPUT"||t.tagName==="SELECT"||t.tagName==="TEXTAREA"||t.isContentEditable);}
-window.addEventListener('keydown',function(e){if(typingTarget(e)||e.metaKey||e.ctrlKey||e.altKey){keysDown={};return;}keysDown[e.key.toLowerCase()]=true;});
-window.addEventListener('keyup',function(e){keysDown[e.key.toLowerCase()]=false;});
-window.addEventListener('blur',function(){keysDown={};});
-/* raycast clic / toque */
-var ray=new THREE.Raycaster(),ptr=new THREE.Vector2(),downPos=null;
-function onTap(cx,cy){
-  var r=renderer.domElement.getBoundingClientRect();
-  ptr.x=((cx-r.left)/r.width)*2-1;ptr.y=-((cy-r.top)/r.height)*2+1;
-  ray.setFromCamera(ptr,camera);
-  var targets=[];pinMeshes.forEach(function(p){targets.push(p.sph);});partMeshes.forEach(function(m){targets.push(m);});
-  var hits=ray.intersectObjects(targets,false);
-  if(hits.length&&hits[0].object.userData.partId){selectPart(hits[0].object.userData.partId,true);statusEl.textContent="Pieza: "+partById(hits[0].object.userData.partId).nombre;}
-}
-stage.addEventListener('pointerdown',function(e){downPos=[e.clientX,e.clientY];});
-stage.addEventListener('pointerup',function(e){if(downPos&&Math.hypot(e.clientX-downPos[0],e.clientY-downPos[1])<6)onTap(e.clientX,e.clientY);downPos=null;});
-function loadWithDraco(url, onLoad, onError){
-  var instance = createModelLoader();
-  instance.loader.load(url, function(gltf){
-    instance.dracoLoader.dispose();
-    onLoad(gltf);
-  }, undefined, function(error){
-    instance.dracoLoader.dispose();
-    if(onError) onError(error);
-  });
-}
-/* ============ GLB Â· instalaciÃ³n del modelo real ============ */
-function installGLTF(gltf,label){
-  if(baseGroup){carGroup.remove(baseGroup);baseGroup=null;hoodPivot=null;partMeshes.length=0;}
-  if(scene.userData.glb)carGroup.remove(scene.userData.glb);
-  var m=gltf.scene;
-  // El mod trae el frente del coche en +Z; el visor y los pins trabajan con el frente en +X.
-  m.rotation.y=Math.PI/2;
-  m.updateMatrixWorld(true);
-  var box=new THREE.Box3().setFromObject(m);var size=box.getSize(new THREE.Vector3());var center=box.getCenter(new THREE.Vector3());
-  var scale=4.42/Math.max(size.x,size.z);m.scale.setScalar(scale);
-  m.position.set(-center.x*scale,-box.min.y*scale,-center.z*scale);
-  glbHoodNodes=[];glbMats=[];hoodNode=null;
-  m.traverse(function(o){
-    if(o.name==="se87_hood")hoodNode=o;
-    if(/hood|bonnet|capo|capÃ³|engine_cover/i.test(o.name||"")&&glbHoodNodes.indexOf(o)<0)glbHoodNodes.push(o);
-    if(o.isMesh){o.castShadow=true;if(o.material&&glbMats.indexOf(o.material)<0)glbMats.push(o.material);}
-  });
-  if(hoodNode&&glbHoodNodes.indexOf(hoodNode)<0)glbHoodNodes.unshift(hoodNode);
-  carGroup.add(m);scene.userData.glb=m;hoodOpen=false;realModel=true;
-  layoutPins();
-  var hb=document.getElementById('hoodBtn');hb.textContent=glbHoodNodes.length?"Ocultar capÃ³":"Abrir capÃ³";hb.setAttribute('aria-pressed',"false");
-  var pb=document.getElementById('provBanner');if(pb)pb.style.display="none";
-  if(modelNoteEl)modelNoteEl.innerHTML=REAL_NOTE;
-  statusEl.textContent="CarrocerÃ­a visual cargada: "+label+" Â· escala 4,42 m Â· pins aproximados"+(hoodNode?" Â· capÃ³ se87_hood separable con el botÃ³n":(glbHoodNodes.length?" Â· capÃ³ separable detectado":" Â· capÃ³ no separable por nombre: usa Rayos X"));
-}
-/* GLB drag & drop + file */
-function loadGLB(file){
-  if(!file)return;
-  statusEl.textContent="Cargando "+file.name+"â€¦";
-  var url=URL.createObjectURL(file);
-  loadWithDraco(url,function(gltf){
-    URL.revokeObjectURL(url);
-    installGLTF(gltf,file.name);
-  },function(err){
-    URL.revokeObjectURL(url);
-    statusEl.textContent="No se pudo cargar el .glb: "+(err&&err.message?err.message:"archivo no vÃ¡lido");
-  });
-}
-document.getElementById('glbFile').addEventListener('change',function(){loadGLB(this.files[0]);});
-['dragover','dragleave','drop'].forEach(function(ev){stage.addEventListener(ev,function(e){e.preventDefault();stage.classList.toggle('dragover',ev==='dragover');if(ev==='drop'&&e.dataTransfer.files.length)loadGLB(e.dataTransfer.files[0]);});});
-/* Modelo real incluido en el proyecto: se carga solo al abrir el visor.
-   Si falla, se queda el esquema provisional y se avisa del error. */
-function loadBundledModel(){
-  statusEl.textContent="Cargando carrocerÃ­a visual LCI (bmw-e87.glb)â€¦";
-  loadWithDraco(bundledModelUrl,function(gltf){
-    installGLTF(gltf,"bmw-e87.glb");
-  },function(err){
-    realModel=false;
-    layoutPins();
-    statusEl.textContent="No se pudo cargar la carrocerÃ­a visual Â· esquema provisional Â· pins activos";
-    errBox.style.display="block";
-    errBox.textContent="Error al cargar el modelo visual: "+(err&&err.message?err.message:"archivo no vÃ¡lido")+". Se muestra el esquema provisional.";
-  });
-}
-document.getElementById('resetModel').addEventListener('click',function(){
-  if(scene.userData.glb){carGroup.remove(scene.userData.glb);scene.userData.glb=null;glbHoodNodes=[];glbMats=[];hoodNode=null;}
-  if(!baseGroup){baseGroup=buildCar();carGroup.add(baseGroup);}
-  realModel=false;layoutPins();
-  var pb2=document.getElementById('provBanner');if(pb2)pb2.style.display="";
-  if(modelNoteEl)modelNoteEl.innerHTML=ORIG_NOTE;
-  hoodOpen=false;var hb2=document.getElementById('hoodBtn');hb2.textContent="Abrir capÃ³";hb2.setAttribute('aria-pressed',"false");
-  statusEl.textContent="Esquema provisional (no real) Â· pins activos";
-});
-function animate(){
-  requestAnimationFrame(animate);
-  try{
-    var targetY=liftOn?0.85:0;carLiftY+=(targetY-carLiftY)*0.06;carGroup.position.y=carLiftY;
-    if(hoodPivot){var hTarget=hoodOpen?0.98:0;hoodPivot.rotation.z+=(hTarget-hoodPivot.rotation.z)*0.12;}
-    // WASD mueve foco y cÃ¡mara a la par
-    var sp=0.045,fwd=new THREE.Vector3();camera.getWorldDirection(fwd);fwd.y=0;fwd.normalize();
-    var right=new THREE.Vector3().crossVectors(fwd,new THREE.Vector3(0,1,0)).negate();
-    var mv=new THREE.Vector3();
-    if(keysDown['w'])mv.add(fwd);if(keysDown['s'])mv.sub(fwd);if(keysDown['a'])mv.add(right);if(keysDown['d'])mv.sub(right);
-    if(keysDown['q'])mv.y-=1;if(keysDown['e'])mv.y+=1;
-    if(mv.lengthSq()>0){mv.normalize().multiplyScalar(sp);camera.position.add(mv);controls.target.add(mv);}
-    var t=performance.now()*0.001;
-    pinMeshes.forEach(function(p,i){p.grp.position.y=PARTS[i].pin[1]+carLiftY*0+Math.sin(t*2+i)*0.012;});
-    controls.update();renderer.render(scene,camera);
-  }catch(err){errBox.style.display='block';errBox.textContent='Error de render: '+err.message;}
-}
-window.addEventListener('resize',function(){if(!renderer)return;camera.aspect=stage.clientWidth/stage.clientHeight;camera.updateProjectionMatrix();renderer.setSize(stage.clientWidth,stage.clientHeight);});
-try{init3D();selectPart('vanos',false);loadBundledModel();}catch(e){errBox.style.display='block';errBox.textContent='El visor 3D no pudo arrancar: '+e.message;}
-}
+YªçŠx-®éÜj×¢ëiºÚ+Š§j[h‘éÜ¢éí×ÍúÕ:-jZ.¶›­–)Ş³V–×÷'B¢2D…$TRg&öÒ'F‡&VR#°¦–×÷'B²÷&&—D6öçG&öÇ2Òg&öÒ'F‡&VRöFFöç2ö6öçG&öÇ2ô÷&&—D6öçG&öÇ2æ§2#°¦–×÷'B'VæFÆVDÖöFVÅW&Âg&öÒ"ââòââöÖöFVÇ2ö&×rÖSƒrævÆ#÷W&Â#°¦–×÷'B²7&VFTÖöFVÄÆöFW"Òg&öÒ"ââö6÷&S6BöÖöFVÂÖÆöFW"æ§2#°¦–×÷'B²6V&6„ö&D6FÆörÒg&öÒ"ââ÷6V&6‚öö&B×6V&6‚æ§2#°¦–×÷'B²æ÷&ÖÆ—¦Tö&EFW‡BÒg&öÒ"ââ÷6V&6‚öæ÷&ÖÆ—¦Ræ§2#°¦–×÷'B²'V–ÆE&WF–ÆW%6V&6„Æ–æ·2Òg&öÒ"ââö6öÖÖW&6R÷&WF–ÆW"×6V&6‚æ§2#°¦–×÷'B²WfÇVFT'V–ÆE'VÆW2Òg&öÒ"ââö6öæf–wW&F–öâöWfÇVFR×'VÆW2æ§2#°¦–×÷'B²6äöffW%W&6†6U6V&6‚Òg&öÒ"ââöFFöWf–FVæ6Ræ§2#°¦–×÷'B²W7F–ÖFU&–6U&ævRÒg&öÒ"ââ÷&–6–æröW7F–ÖFRæ§2#°¦–×÷'B²%T”ÄEõ5DEU4U2ÂÆöD'V–ÆE7FFRÂ6fT'V–ÆE7FFRÒg&öÒ"ââö6öæf–wW&F–öâö'V–ÆB×7F÷&vRæ§2#°¦–×÷'B²$U•%õ$TD”äU55õ5DU2ÂvWE&W—%&VF–æW75&öw&W72Âæ÷&ÖÆ—¦U&W—%&VF–æW72Òg&öÒ"ââ÷&W—'2÷&VF–æW72æ§2#°¦–×÷'B²vWD—Gd'V–ÆD÷F–öç2Â&W6öÇfT—Gd6†ævU6VÆV7F–öâÒg&öÒ"ââö—Gbö'V–ÆB×6VÆV7F–öâæ§2#° ¦W‡÷'BgVæ7F–öâ7F'DÆ–6F–öâ†6FÆör’°¢'W6R7G&–7B#°¢f"%E2Ò6FÆörç'G3°¢f"Uu$DU2Ò6FÆörçWw&FW3°§f"W'$&÷ƒÖFö7VÖVçBævWDVÆVÖVçD'”–B‚vW'$&÷‚r“°§v–æF÷ræFDWfVçDÆ—7FVæW"‚vW'&÷"rÆgVæ7F–öâ†R—¶W'$&÷‚ç7G–ÆRæF—7Æ“Òv&Æö6²s¶W'$&÷‚çFW‡D6öçFVçCÒtW'&÷#¢r²†RæÖW76vWÇÂvfÆÆòFR&VæFW"r“·Ò“° ¦gVæ7F–öâ'D'”–B†–B—¶f÷"‡f"“Ó¶“Å%E2æÆVæwFƒ¶’²²––b…%E5¶•Òæ–CÓÓÖ–B—&WGW&â%E5¶•Ó·&WGW&âçVÆÃ·Ğ¦gVæ7F–öâW'”–B†–B—¶f÷"‡f"“Ó¶“ÅUu$DU2æÆVæwFƒ¶’²²––b…Uu$DU5¶•Òæ–CÓÓÖ–B—&WGW&âUu$DU5¶•Ó·&WGW&âçVÆÃ·Ğ¦gVæ7F–öâÖ–B‡"—·&WGW&âÖF‚ç&÷VæB‚‡%³Ò·%³Ò’ó"“·Ğ¦gVæ7F–öâWW"†â—·&WGW&ââçFôÆö6ÆU7G&–ær‚vW2ÔU2r’²"(*Â#·Ğ¦gVæ7F–öâ—Gd&FvR‡bÇG‡B—·f"7FGW3×cÓÓÒ%$Ud•4"#ò%$Ud•4"#§c·&WGW&âsÇ7â6Æ73Ò&—Gbr·7FGW2²r#ãÇ7â6Æ73Ò&F÷B#ãÂ÷7ãä•Eb+rr·7FGW2²‡G‡Còr(	Br·G‡C¢rr’²sÂ÷7ãâs·Ğ¦gVæ7F–öâ6÷W&6W4f÷"‡&V6÷&BÆ6Æ–Ò—·&WGW&â‡&V6÷&Bç6÷W&6W7ÇÅµÒ’æf–ÇFW"†gVæ7F–öâ‡6÷W&6R—·&WGW&â6÷W&6Rç7W÷'G2æ–æFW„öb†6Æ–Ò“ãÓ·Ò“·Ğ¦gVæ7F–öâ†56÷W&6VE&VfW&Væ6R‡&V6÷&B—·&WGW&â6÷W&6W4f÷"‡&V6÷&BÂ'&VfW&Væ6R"’æÆVæwFƒã·Ğ¦gVæ7F–öâ6÷W&6TÖ&·W‡&V6÷&BÆ6Æ–Ò—°¢f"6÷W&6W3×6÷W&6W4f÷"‡&V6÷&BÆ6Æ–Ò“°¢–b‚6÷W&6W2æÆVæwF‚—&WGW&âsÇ7â6Æ73Ò'6ÖÆÂ#å6–âgVVçFR&Vv—7G&FãÂ÷7ãâs°¢&WGW&âsÇVÂ6Æ73Ò'6÷W&6RÖÆ—7B#âr·6÷W&6W2æÖ†gVæ7F–öâ‡6÷W&6R—·&WGW&âsÆÆ“ãÆ‡&VcÒ"r·6÷W&6RçW&Â²r"F&vWCÒ%ö&Ææ²"&VÃÒ&æö÷VæW"æ÷&VfW'&W"#âr·6÷W&6RæÆ&VÂ²sÂöâ+r6öç7VÇFr·6÷W&6Ræ6†V6¶VDB²sÂöÆ“âs·Ò’æ¦ö–â‚rr’²sÂ÷VÃâs°§Ğ§f"WW&ôf÷&ÖCÖæWr–çFÂäçVÖ&W$f÷&ÖB‚&W2ÔU2"Ç·7G–ÆS¢&7W'&Væ7’"Æ7W'&Væ7“¢$UU"'Ò“°¦gVæ7F–öâ7æ—6…&–6U6÷W&6W2‡&V6÷&B—°¢&WGW&â6÷W&6W4f÷"‡&V6÷&BÂ'&–6R"’æf–ÇFW"†gVæ7F–öâ‡6÷W&6R—·&WGW&â6÷W&6Rç&–6Rbg6÷W&6Rç&–6RæÖ&¶WCÓÓÒ$U2"bg6÷W&6Rç&–6Ræ7W'&Væ7“ÓÓÒ$UU"#·Ò“°§Ğ¦gVæ7F–öâ&–6TW7F–ÖFTÖ&·W‡&V6÷&B—°¢f"6÷W&6W3×7æ—6…&–6U6÷W&6W2‡&V6÷&B“°¢–b‚6÷W&6W2æÆVæwF‚—&WGW&âsÆF—b6Æ73Ò'&–6R×VæF–ær#ãÇ7G&öæså&V6–ò÷&–VçFF—fòVâW7;¢VæF–VçFSÂ÷7G&öæsãÇäfÇFVâ'L:Ö7VÆò6ö×&&ÆRVâVæF–VæFW7;öÆâ7VæFò†–×VW7G&ÂF&VÖ÷2Vâ&ævò&÷†–ÖFòFR+#RR’Æò6W&&VÖ÷2FRÆ6ö×F–&–Æ–FBãÂ÷ãÂöF—câs°¢&WGW&â6÷W&6W2æÖ†gVæ7F–öâ‡6÷W&6R—°¢f"&–6S×6÷W&6Rç&–6S°¢f"&ævSÖW7F–ÖFU&–6U&ævR‡&–6RæÖ÷VçBÃã#R“°¢f"G—S×&–6Rç&öGV7EG—SÓÓÒ&vVçV–æRÖ&×r#ò'&V6Ö&–òvVçV–æò$Õr#§&–6Rç&öGV7EG—SÓÓÒ&öRÖWV—fÆVçB#ò&WV—fÆVçFRôR#¢&gFW&Ö&¶WB#°¢f"&6—3×&–6Ræ&6—3ÓÓÒ&6ö×&&ÆR×&öGV7B#ò%&VfW&Væ6–6ö×&&ÆR#¢$öfW'Fö'6W'fF#°¢&WGW&âsÆF—b6Æ73Ò'&–6RÖW7F–ÖFR#ãÇ7â6Æ73Ò'6ÖÆÂ#å&ævò÷&–VçFF—fòW7;+rÖ&vVâ+#RR+rr·G—R²sÂ÷7ããÇ7G&öæsâr¶WW&ôf÷&ÖBæf÷&ÖB‡&ævU³Ò’²r(	2r¶WW&ôf÷&ÖBæf÷&ÖB‡&ævU³Ò’²sÂ÷7G&öæsãÇ7â6Æ73Ò'&–6RÖ&6R#âr¶&6—2²s¢r¶WW&ôf÷&ÖBæf÷&ÖB‡&–6RæÖ÷VçB’²r+r•dr²‡&–6RçfD–æ6ÇVFVCò&–æ6ÇV–Fò#¢&æò6öæf—&ÖFò"’²r+r6öç7VÇFr·6÷W&6Ræ6†V6¶VDB²sÂ÷7ããÇ6Æ73Ò'6ÖÆÂ#ãÆ‡&VcÒ"r·6÷W&6RçW&Â²r"F&vWCÒ%ö&Ææ²"&VÃÒ&æö÷VæW"æ÷&VfW'&W"#âr·6÷W&6RæÆ&VÂ²sÂöââVÂ&V6–òÂ7Fö6²’÷'FW2VVFVâ6Ö&–#²æò6öæf—&ÖVRÆ–W¦Væ6¦R÷"d”âãÂ÷ãÂöF—câs°¢Ò’æ¦ö–â‚rr“°§Ğ¦gVæ7F–öâVF—DÆ&VÂ‡&V6÷&B—°¢f"6Æ–×3ÖæWr6WB‚“²‡&V6÷&Bç6÷W&6W7ÇÅµÒ’æf÷$V6‚†gVæ7F–öâ‡6÷W&6R—·6÷W&6Rç7W÷'G2æf÷$V6‚†gVæ7F–öâ†6Æ–Ò—¶6Æ–×2æFB†6Æ–Ò“·Ò“·Ò“°¢–b†6Æ–×2æ†2‚'&VfW&Væ6R"’bf6Æ–×2æ†2‚'fV†–6ÆRÖf—FÖVçB"’—&WGW&â'&VfW&Væ6–’Æ–66œ;6â6öâgVVçFW2+r6öæf—&Öd”â#°¢–b†6Æ–×2æ†2‚'&VfW&Væ6R"’—&WGW&â'&VfW&Væ6–6öâgVVçFR+rÆ–66œ;6âVæF–VçFR#°¢–b†6Æ–×2æ†2‚'fV†–6ÆRÖf—FÖVçB"’—&WGW&â&Æ–66œ;6â6öâgVVçFR+r&VfW&Væ6–VæF–VçFR#°¢&WGW&â'VæF–VçFRFRVF—F÷,:Ö#°§Ğ¦gVæ7F–öâ&WF–ÆW$Ö&·W‡'B—°¢–b‚6äöffW%W&6†6U6V&6‚‡'B’—&WGW&âsÇ6Æ73Ò'6ÖÆÂ#äVæÆ6W2FR6ö×&ö7VÇF÷3¢fÇFâgVVçFW2FR&VfW&Væ6–’Æ–66œ;6â&W7FRfVŒ:Ö7VÆòãÂ÷âs°¢f"Æ–æ·3Ö'V–ÆE&WF–ÆW%6V&6„Æ–æ·2‡'BæöVÒÇ'BææöÖ'&R“°¢–b‚Æ–æ·2æÆVæwF‚—&WGW&âsÇ6Æ73Ò'6ÖÆÂ#äÆf–6†æò6öçF–VæRVæ&VfW&Væ6–VRVVF'W66'6RVâF–VæF2ãÂ÷âs°¢&WGW&âsÆF—b6Æ73Ò'&WF–ÆW"ÖÆ–æ·2#âr¶Æ–æ·2æÖ†gVæ7F–öâ†Æ–æ²—·&WGW&âsÆ6Æ73Ò&'FâÖv†÷7B"‡&VcÒ"r¶Æ–æ²çW&Â²r"F&vWCÒ%ö&Ææ²"&VÃÒ&æö÷VæW"æ÷&VfW'&W"#ä'W66"r¶Æ–æ²ç&VfW&Væ6R²rVâr¶Æ–æ²ç&WF–ÆW"²sÂöâs·Ò’æ¦ö–â‚rr’²sÂöF—câs°§Ğ ¢ò¢ÓÓÓÓÓÓÓÓÓÓÓÒ4L8ÄôtòÓÓÓÓÓÓÓÓÓÓÓÒ¢ğ§f"'V–ÆE7F÷&vSÖçVÆÃ·G'—¶'V–ÆE7F÷&vS×v–æF÷ræÆö6Å7F÷&vS·Ö6F6‡·Ğ¦gVæ7F–öâ&W7F÷&T'V–ÆB‚—°¢&WGW&âÆöD'V–ÆE7FFR†'V–ÆE7F÷&vRÆ6FÆörçfV†–6ÆRæ–BÅ%E2ÅUu$DU2’æÖ†gVæ7F–öâ†—FVÒ—°¢f"&V6÷&CÖ—FVÒæ¶–æCÓÓÒ'–W¦#÷'D'”–B†—FVÒæ–B“§W'”–B†—FVÒæ–B“°¢&WGW&â¶¶–æC¦—FVÒæ¶–æBÆ–C¦—FVÒæ–BÆæöÖ'&S¦—FVÒæ¶–æCÓÓÒ'–W¦#÷&V6÷&BææöÖ'&R²"‡6W&–R’#§&V6÷&BææöÖ'&RÇ7FGW3¦—FVÒç7FGW2Ç&W—%&VF–æW73¦—FVÒç&W—%&VF–æW72Ç&V6–ó¦çVÆÂÆÖæôö'&¦çVÆÂÆ—Gc¢%$Ud•4"'Ó°¢Ò“°§Ğ§f"6VÆV7FVD–CÒ'fæ÷2"Â7—4f–ÇFW#Ò%FöF÷2"Â'V–ÆC×&W7F÷&T'V–ÆB‚’Â7F—fU&W¶W“Ò""Â—Gd6†ævU6VÆV7CÖçVÆÃ·f"7—7FV×3Õ²%FöF÷2%Ó²%E2æf÷$V6‚†gVæ7F–öâ‡—¶–b‡7—7FV×2æ–æFW„öb‡ç6—7FVÖ“Ã—7—7FV×2çW6‚‡ç6—7FVÖ“·Ò“°§f"7—46†—3ÖFö7VÖVçBævWDVÆVÖVçD'”–B‚w7—46†—2r“°§7—7FV×2æf÷$V6‚†gVæ7F–öâ‡2—°¢f"#ÖFö7VÖVçBæ7&VFTVÆVÖVçB‚v'WGFöâr“¶"çFW‡D6öçFVçC×3¶"ç6WDGG&–'WFR‚v&–×&W76VBrÇ3ÓÓÒ%FöF÷2#ò'G'VR#¢&fÇ6R"“°¢"æFDWfVçDÆ—7FVæW"‚v6Æ–6²rÆgVæ7F–öâ‚—·7—4f–ÇFW#×3·7—46†—2çVW'•6VÆV7F÷$ÆÂ‚v'WGFöâr’æf÷$V6‚†gVæ7F–öâ‡‚—·‚ç6WDGG&–'WFR‚v&–×&W76VBrÇƒÓÓÖ#ò'G'VR#¢&fÇ6R"“·Ò“·&VæFW$Æ—7B‚“·Ò“°¢7—46†—2æVæD6†–ÆB†"“°§Ò“°¦gVæ7F–öâ&VæFW$Æ—7B‚—°¢f"Öæ÷&ÖÆ—¦Tö&EFW‡B†Fö7VÖVçBævWDVÆVÖVçD'”–B‚wr’çfÇVRçG&–Ò‚’“°¢f"Fö·3×ç7Æ—B‚õÇ2²ò’æf–ÇFW"†gVæ7F–öâ‡B—·&WGW&âBæÆVæwFƒãÓ#·Ò“°¢f"&÷ƒÖFö7VÖVçBævWDVÆVÖVçD'”–B‚w'DÆ—7Br“¶&÷‚æ–ææW$…DÔÃÒ"#°¢f"6†÷vãÓ°¢%E2æf–ÇFW"†gVæ7F–öâ‡—°¢–b‡7—4f–ÇFW"ÓÒ%FöF÷2"bgç6—7FVÖÓ×7—4f–ÇFW"—&WGW&âfÇ6S°¢–b‚Fö·2æÆVæwF‚—&WGW&âG'VS°¢f"†5&VfW&Væ6SÖ†56÷W&6VE&VfW&Væ6R‡“°¢f"†“Öæ÷&ÖÆ—¦Tö&EFW‡B‡ææöÖ'&R²""²††5&VfW&Væ6S÷æöVÓ¢""’²""·ç6—7FVÖ²""·çV&–66–öâ²""·æö&Bæ¦ö–â‚""’²""·ç6–çFöÖ2æ¦ö–â‚""’“°¢&WGW&âFö·2æWfW'’†gVæ7F–öâ‡B—·&WGW&â†’æ–æFW„öb‡B“ãÓ·Ò“°¢Ò’æf÷$V6‚†gVæ7F–öâ‡—·6†÷vâ²³°¢f"#ÖFö7VÖVçBæ7&VFTVÆVÖVçB‚v'WGFöâr“¶"æ6Æ74æÖSÒ''F'Fâ#¶"ç6WDGG&–'WFR‚v&–Ö7W'&VçBrÇæ–CÓÓ×6VÆV7FVD–Cò'G'VR#¢&fÇ6R"“°¢"æ–ææW$…DÔÃÒsÇ7â6Æ73Ò&æÒ#âr·æâ²râr·ææöÖ'&R²sÂ÷7ããÇ7â6Æ73Ò'&VbÖöæò#âr²††56÷W&6VE&VfW&Væ6R‡“÷æöVÓ¢'&VfW&Væ6–VæF–VçFRFRVF—F""’²sÂ÷7ãâ+rÇ7â6Æ73Ò'&Vb#âr·ç6—7FVÖ²r+rr¶VF—DÆ&VÂ‡’²sÂ÷7ãâs°¢"æFDWfVçDÆ—7FVæW"‚v6Æ–6²rÆgVæ7F–öâ‚—·6VÆV7E'B‡æ–BÇG'VR“·Ò“°¢&÷‚æVæD6†–ÆB†"“°¢Ò“°¢–b‚&÷‚æ6†–ÆG&VâæÆVæwF‚–&÷‚æ–ææW$…DÔÃÒsÇ6Æ73Ò'6ÖÆÂ#äæF6öâW6R7&—FW&–òâ'VV&6öâVæ&VfW&Væ6–ÂVâ<;6F–vòô$BòVâ<:ÖçFöÖãÂ÷âs°¢Fö7VÖVçBævWDVÆVÖVçD'”–B‚v6D6÷VçBr’çFW‡D6öçFVçC×6†÷vâ²"FR"µ%E2æÆVæwF‚²"–W¦2"²‡7—4f–ÇFW"ÓÒ%FöF÷2#ò"+r6—7FVÖ"·7—4f–ÇFW#¢""’²‡Fö·2æÆVæwFƒò"+r6öâW6R7&—FW&–ò#¢""“°§Ğ¦Fö7VÖVçBævWDVÆVÖVçD'”–B‚wr’æFDWfVçDÆ—7FVæW"‚v–çWBrÇ&VæFW$Æ—7B“° ¢ò¢ÓÓÓÓÓÓÓÓÓÓÓÒd”4„ÓÓÓÓÓÓÓÓÓÓÓÒ¢ğ¦gVæ7F–öâF–fdF÷G2†B—·f"3ÒsÇ7â6Æ73Ò&F–fb"&–ÖÆ&VÃÒ$F–f–7VÇFBr¶B²rFRR#âs¶f÷"‡f"“Ó¶“ÃÓS¶’²²—2³ÒsÆ’6Æ73Ò"r²†“ÃÖCòvöâs¢rr’²r#ãÂö“âs·&WGW&â2²sÂ÷7ãâs·Ğ¦gVæ7F–öâ&VæFW$FWF–Â‚—°¢f"×'D'”–B‡6VÆV7FVD–B“²–b‚—&WGW&ã°¢f"W3ÕUu$DU2æf–ÇFW"†gVæ7F–öâ‡R—·&WGW&âRç–W¦ÓÓ×æ–C·Ò“°¢f"6÷W&6VE&VfW&Væ6S×6÷W&6W4f÷"‡Â'&VfW&Væ6R"’æÆVæwFƒã°¢f"ƒÒsÆƒ27G–ÆSÒ&föçB×6—¦S£#'‚#âr·æâ²râr·ææöÖ'&R²sÂöƒ3âs°¢‚³ÒsÇ7G–ÆSÒ&Ö&v–ã£W‚#ãÇ7â6Æ73Ò&Ööæò"7G–ÆSÒ&föçB×vV–v‡C£c¶föçB×6—¦S£g‚#âr²‡6÷W&6VE&VfW&Væ6S÷æöVÓ¢%&VfW&Væ6–VæF–VçFRFRVF—F""’²sÂ÷7ããÂ÷âs°¢‚³Ö—Gd&FvR‚%$Ud•4""Â&æò†’F–7FÖVâFR†öÖöÆöv6œ;6â&Vv—7G&Fò&W7F6öÖ&–æ6œ;6â"“°¢‚³ÒsÆF—b6Æ73Ò&FF×v&æ–ær#ãÇ7G&öæsä6ö×F–&–Æ–FBVæF–VçFRFR6öæf—&Ö"ãÂ÷7G&öæsâVæ&VfW&Væ6–òVæ,;§7VVF÷"ÖG,:Ö7VÆæò6öæf—&Ö÷"<:Ò6öÆVÂ§W7FRW7FR6ö6†Râ6ö×'VV&Æ÷2;¦ÇF–Ö÷2r6&7FW&W2FVÂd”âVâVâ6L:Æövò$Õr’6ö×&Æ&VfW&Væ6–FRÆ–W¦çF–wVãÂöF—câs°¢‚³ÒsÆFÂ6Æ73Ò&·b#ãÆGCå6—7FVÖÂöGCãÆFCâr·ç6—7FVÖ²sÂöFCãÆGCåV&–66œ;6ãÂöGCãÆFCâr·çV&–66–öâ²rÇ7â6Æ73Ò'6ÖÆÂ#â†&÷†–ÖF²6–âÆæòFR&W&6œ;6âfW&–f–6Fò“Â÷7ããÂöFCãÆGCå&VfW&Væ6–ÂöGCãÆFCâr·6÷W&6TÖ&·W‡Â'&VfW&Væ6R"’²sÂöFCãÆGCäÆ–66œ;6ãÂöGCãÆFCâr·6÷W&6TÖ&·W‡Â'fV†–6ÆRÖf—FÖVçB"’²sÇ7â6Æ73Ò'6ÖÆÂ#äÆÆ–66œ;6âFVÂ6L:Æövò;¦âFV&R6öæf—&Ö'6R6öâVÂd”âFVÂfVŒ:Ö7VÆòãÂ÷7ããÂöFCãÂöFÃâs°¢–b‡æö&BæÆVæwF‚–‚³ÒsÇ6Æ73Ò'6ÖÆÂ#ãÇ7G&öæsä<;6F–v÷2ô$BFRÆ6VÖ–ÆÆ£Â÷7G&öæsâÇ7â6Æ73Ò&Ööæò#âr·æö&Bæ¦ö–â‚r+rr’²sÂ÷7ããÂ÷âs°¢‚³ÒsÇ6Æ73Ò'6ÖÆÂ#å<:ÖçFöÖ2FRÆ6VÖ–ÆÆ¢r·ç6–çFöÖ2æ¦ö–â‚rÂr’²r+r6—'fVâ&÷&–VçF"Væ,;§7VVFÂæò&6öæf—&Ö"VâF–vì;77F–6òãÂ÷âs°¢‚³ÒsÆƒ3å'WF&6Ö&–"W7F–W¦Âöƒ3ãÆöÂ6Æ73Ò&æW‡B×7FW2#ãÆÆ“ãÇ7G&öæsä6öæf—&ÖÆ&VfW&Væ6–Â÷7G&öæsãÇ7ãä6ö×&VÂì;¦ÖW&òFRÆ–W¦çF–wV6öâVÂ6L:Æövò’Æf–6†ãÂ÷7ããÂöÆ“ãÆÆ“ãÇ7G&öæsä6öæf—&ÖVÂ§W7FSÂ÷7G&öæsãÇ7ãåW6VÂd”âVâVâ6L:Æövò$Õr’6ö×'VV&ÆfV6†FRf'&–66œ;6â’f&–çFRãÂ÷7ããÂöÆ“ãÆÆ“ãÇ7G&öæså&W&VÂG&&¦óÂ÷7G&öæsãÇ7ãä6öç6–wVRVÂ&ö6VF–Ö–VçFòFRFÆÆW"Æ–6&ÆRÂ†W'&Ö–VçF2’&W2FR&–WFRçFW2FRFW6ÖöçF"ãÂ÷7ããÂöÆ“ãÂööÃâs°¢‚³ÒsÆƒ3å&V6–ò’,;§7VVF2VâF–VæFÂöƒ3âr·&–6TW7F–ÖFTÖ&·W‡’²sÇ6Æ73Ò'6ÖÆÂ#äÆ2,;§7VVF2FRUDôDô2’Ö¦öâVVFVâFWföÇfW"&V6Ö&–ògFW&Ö&¶WB’æò6öæf—&Öâ6ö×F–&–Æ–FBâfW&–f–6VÂôTÒW†7Fò’VÂd”âçFW2FR6ö×&"ãÂ÷âr·&WF–ÆW$Ö&·W‡“°¢‚³ÒsÆƒ3äw\:ÖFR&W&6œ;6ãÂöƒ3ãÇ6Æ73Ò&FF×v&æ–ær#åFöFl:Öæò†’–ç7G'V66–öæW2FRFW6ÖöçF¦RÂ&W2FR&–WFRÂF–V×÷2æ’Æ—7FFR†W'&Ö–VçF2f–æ7VÆF÷2VâÖçVÂFRFÆÆW"fW&–f–6&ÆR&W7FRW&f–ÂâæòW6W2Æ÷2fÆ÷&W2†W&VFF÷26öÖò–ç7G'V66–öæW2FR&W&6œ;6âãÂ÷âs°¢‚³ÒsÇ6Æ73Ò'6ÖÆÂ#åfW&–f–66œ;6âW‡FW&æ¢Æ‡&VcÒ&‡GG3¢ò÷wwrç&VÆöVÒæ6öÒö&×röVâ÷6VÆV7B"F&vWCÒ%ö&Ææ²"&VÃÒ&æö÷VæW"æ÷&VfW'&W"#æ6L:Æövò$Õr÷"ì;¦ÖW&òFR&7F–F÷"Œ;¦ÇF–Ö÷2r6&7FW&W2“Âöâ+rÆ‡&VcÒ&‡GG3¢ò÷wwræ"×'G2æ6öÒöW2öf2öVÂ×&V6Ö&–ò"F&vWCÒ%ö&Ææ²"&VÃÒ&æö÷VæW"æ÷&VfW'&W"#ç÷"\:’Væ,;§7VVF÷"ÖG,:Ö7VÆæòv&çF—¦Æ6ö×F–&–Æ–FCÂöâãÂ÷âs°¢‚³ÒsÆF—b6Æ73Ò&FWF–ÂÖ7F–öç2#ãÆ'WGFöâ6Æ73Ò&'Fâ"–CÒ&FE'D'Fâ#ä;F—"&V6Ö&–òÖ’'V–ÆCÂö'WGFöããÂöF—câs°¢–b‡W2æÆVæwF‚—°¢‚³ÒsÆƒ27G–ÆSÒ&Ö&v–â×F÷£G‚#äÖöF–f–66–öæW2&÷VW7F2&W7F–W¦Âöƒ3âs°¢W2æf÷$V6‚†gVæ7F–öâ‡R—°¢‚³ÒsÆF—b6Æ73Ò'W6&B"7G–ÆSÒ&Ö&v–â×F÷£w‚#ãÇ7G&öæsâr·RææöÖ'&R²sÂ÷7G&öæsâr·&–6TW7F–ÖFTÖ&·W‡R’²sÇ6Æ73Ò'6ÖÆÂ#å&VæF–Ö–VçFòÂ6ö×F–&–Æ–FBR•Eb6RWfÌ;¦â'FRãÂ÷âr¶—Gd&FvR‚%$Ud•4""Â&6öç7VÇFÆFö7VÖVçF6œ;6âFVÂ¶—B’VæW7F6œ;6â•EbçFW2FRÖöçF&Æò"’²sÆF—b6Æ73Ò&FWF–ÂÖ7F–öç2#ãÆ'WGFöâ6Æ73Ò&'FâÖv†÷7B"FFÖFGWÒ"r·Ræ–B²r#ä;F—"Ö’'V–ÆB‡VæF–VçFRFRfÆ–F"“Âö'WGFöããÂöF—cãÂöF—câs°¢Ò“°¢Ğ¢Fö7VÖVçBævWDVÆVÖVçD'”–B‚vFWF–Âr’æ–ææW$…DÔÃÖƒ°¢f"#ÖFö7VÖVçBævWDVÆVÖVçD'”–B‚vFE'D'Fâr“°¢–b†"–"æFDWfVçDÆ—7FVæW"‚v6Æ–6²rÆgVæ7F–öâ‚—¶fÆ6„'Fâ†"ÆFEFô'V–ÆB‡¶¶–æC¢'–W¦"Æ–C§æ–BÆæöÖ'&S§ææöÖ'&R²"‡6W&–R’"Ç&V6–ó¦çVÆÂÆÖæôö'&¦çVÆÂÆ—Gc¢%$Ud•4"'Ò’“·Ò“°¢Fö7VÖVçBçVW'•6VÆV7F÷$ÆÂ‚u¶FFÖFGWÒr’æf÷$V6‚†gVæ7F–öâ†"—¶"æFDWfVçDÆ—7FVæW"‚v6Æ–6²rÆgVæ7F–öâ‚—·f"S×W'”–B†"ævWDGG&–'WFR‚vFFÖFGWr’“¶fÆ6„'Fâ†"ÆFEFô'V–ÆB‡¶¶–æC¢'Ww&FR"Æ–C§Ræ–BÆæöÖ'&S§RææöÖ'&RÇ&V6–ó¦çVÆÂÆÖæôö'&¦çVÆÂÆ—Gc¢%$Ud•4""Æ†öÖó¦çVÆÇÒ’“·Ò“·Ò“°§Ğ ¢ò¢ÓÓÓÓÓÓÓÓÓÓÓÒ%T”ÄBÓÓÓÓÓÓÓÓÓÓÓÒ¢ğ¦gVæ7F–öâFEFô'V–ÆB†—FVÒ—°¢f÷"‡f"“Ó¶“Æ'V–ÆBæÆVæwFƒ¶’²²––b†'V–ÆE¶•Òæ–CÓÓÖ—FVÒæ–Bbf'V–ÆE¶•Òæ¶–æCÓÓÖ—FVÒæ¶–æB—·&VæFW$'V–ÆB‚“·&WGW&âfÇ6S·Ğ¢–b‚%T”ÄEõ5DEU4U2æ–æ6ÇVFW2†—FVÒç7FGW2’–—FVÒç7FGW3Ò'ÆææVB#°¢'V–ÆBçW6‚†—FVÒ“·&VæFW$'V–ÆB‚“·&WGW&âG'VS°§Ğ¦gVæ7F–öâfÆ6„'Fâ†'FâÆFFVB—°¢–b‚'Fâ—&WGW&ã·f"öÆCÖ'FâçFW‡D6öçFVçC¶'FâçFW‡D6öçFVçCÖFFVCò$;F–Fò)É2#¢%–W7L:VâGR'V–ÆB#°¢6WEF–ÖV÷WB†gVæ7F–öâ‚—¶'FâçFW‡D6öçFVçCÖöÆC·ÒÃC“°§Ğ¦gVæ7F–öâ6ö×DÆW'G2‚—°¢&WGW&âWfÇVFT'V–ÆE'VÆW2†6FÆöræ6ö×F–&–Æ—G•'VÆW2Æ'V–ÆBÆ6FÆörçfV†–6ÆRæ–B“°§Ğ¦gVæ7F–öâv÷'7D—Gb‚—·&WGW&â%$Ud•4"#·Ğ¦gVæ7F–öâ&VæFW$'V–ÆB‚—°¢f"&÷ƒÖFö7VÖVçBævWDVÆVÖVçD'”–B‚v'V–ÆD&öG’r“°¢'V–ÆBæf÷$V6‚†gVæ7F–öâ†—FVÒ—¶–b‚%T”ÄEõ5DEU4U2æ–æ6ÇVFW2†—FVÒç7FGW2’–—FVÒç7FGW3Ò'ÆææVB#·Ò“°¢–b‚'V–ÆBæÆVæwF‚—¶&÷‚æ–ææW$…DÔÃÒsÇ6Æ73Ò'6ÖÆÂ#ä'V–ÆBf<:Öâ;FR&V6Ö&–÷2FW6FRÆf–6†òWw&FW2FW6FRVÂ6–×VÆF÷"Âò6&vVâ&W6WBãÂ÷âs·Ğ¢VÇ6W°¢f"7FGW4Æ&VÇ3×·ÆææVC¢%Ææ–f–6F"ÇW&6†6VC¢$6ö×&F"Æ–ç7FÆÆVC¢$ÖöçFF'Ó°¢f"ƒÒsÇF&ÆR6Æ73Ò&'V–ÆB#ãÇG#ãÇFƒäVÆVÖVçFóÂ÷FƒãÇFƒäW7FFóÂ÷FƒãÇF‚6Æ73Ò&â#å&V6–òU3Â÷FƒãÇFƒãÂ÷FƒãÂ÷G#âs°¢'V–ÆBæf÷$V6‚†gVæ7F–öâ†"Æ’—°¢f"÷F–öç3Ô%T”ÄEõ5DEU4U2æÖ†gVæ7F–öâ‡7FGW2—·&WGW&âsÆ÷F–öâfÇVSÒ"r·7FGW2²r"r²†"ç7FGW3ÓÓ×7FGW3òr6VÆV7FVBs¢rr’²sâr·7FGW4Æ&VÇ5·7FGW5Ò²sÂö÷F–öãâs·Ò’æ¦ö–â‚rr“°¢‚³ÒsÇG#ãÇFCâr¶W66T‡FÖÂ†"ææöÖ'&R’²sÆ'WGFöâG—SÒ&'WGFöâ"6Æ73Ò&'V–ÆBÖ—GbÖÆ–æ²"FFÖ—GbÖ'V–ÆCÒ"r¶’²r"&–ÖÆ&VÃÒ%&W&"6öç7VÇF•Eb&r¶W66T‡FÖÂ†"ææöÖ'&R’²r#å&W&"6öç7VÇF•EcÂö'WGFöããÂ÷FCãÇFCãÇ6VÆV7B6Æ73Ò&'V–ÆB×7FGW2"FF×7FFSÒ"r¶’²r"&–ÖÆ&VÃÒ$W7FFòFRr¶W66T‡FÖÂ†"ææöÖ'&R’²r#âr¶÷F–öç2²sÂ÷6VÆV7CãÇ7â6Æ73Ò'6ÖÆÂ'V–ÆBÖ—Gb×7FFR#ä•Eb÷"&Wf—6#Â÷7ããÂ÷FCãÇFB6Æ73Ò&â#âr¶'V–ÆD—FVÕ&–6TÖ&·W†"’²sÂ÷FCãÇFB6Æ73Ò&â#ãÆ'WGFöâ6Æ73Ò&'FâÖv†÷7B"FF×&ÓÒ"r¶’²r"&–ÖÆ&VÃÒ%V—F"r¶W66T‡FÖÂ†"ææöÖ'&R’²r#î)ÉSÂö'WGFöããÂ÷FCãÂ÷G#âs°¢Ò“°¢‚³ÒsÂ÷F&ÆSâs¶&÷‚æ–ææW$…DÔÃÖƒ°¢&÷‚çVW'•6VÆV7F÷$ÆÂ‚u¶FF×&ÕÒr’æf÷$V6‚†gVæ7F–öâ†'Fâ—¶'FâæFDWfVçDÆ—7FVæW"‚v6Æ–6²rÆgVæ7F–öâ‚—¶'V–ÆBç7Æ–6R‡'6T–çB†'FâævWDGG&–'WFR‚vFF×&Òr’Ã’Ã“·&VæFW$'V–ÆB‚“·Ò“·Ò“°¢&÷‚çVW'•6VÆV7F÷$ÆÂ‚u¶FF×7FFUÒr’æf÷$V6‚†gVæ7F–öâ‡6VÆV7B—·6VÆV7BæFDWfVçDÆ—7FVæW"‚v6†ævRrÆgVæ7F–öâ‚—¶'V–ÆE·'6T–çB‡6VÆV7BævWDGG&–'WFR‚vFF×7FFRr’Ã•Òç7FGW3×6VÆV7BçfÇVS·&VæFW$'V–ÆB‚“·Ò“·Ò“°¢&÷‚çVW'•6VÆV7F÷$ÆÂ‚u¶FFÖ—GbÖ'V–ÆEÒr’æf÷$V6‚†gVæ7F–öâ†'WGFöâ—¶'WGFöâæFDWfVçDÆ—7FVæW"‚v6Æ–6²rÆgVæ7F–öâ‚—·&W&T—Gdf÷$'V–ÆD—FVÒ‡'6T–çB†'WGFöâævWDGG&–'WFR‚vFFÖ—GbÖ'V–ÆBr’Ã’“·Ò“·Ò“°¢Ğ¢&Vg&W6„—Gd'V–ÆD÷F–öç2‚“°¢&VæFW%&W—%&W‚“°¢f"F÷FÄW7F–ÖFSÖ'V–ÆBç&VGV6R†gVæ7F–öâ‡F÷FÂÆ—FVÒ—·f"&ævSÖ'V–ÆD—FVÕ&–6U&ævR†—FVÒ“¶–b‚&ævR—&WGW&âF÷FÃ·&WGW&â¶Æ÷s§F÷FÂæÆ÷r·&ævU³ÒÆ†–vƒ§F÷FÂæ†–v‚·&ævU³ÒÆ6÷VçC§F÷FÂæ6÷VçB³Ó·ÒÇ¶Æ÷s£Æ†–vƒ£Æ6÷VçC£Ò“°¢f"Ö—76–æu&–6W3Ö'V–ÆBæÆVæwF‚×F÷FÄW7F–ÖFRæ6÷VçC°¢f"F—•FW‡C×F÷FÄW7F–ÖFRæ6÷VçCöWW&ôf÷&ÖBæf÷&ÖB‡F÷FÄW7F–ÖFRæÆ÷r’²r(	2r¶WW&ôf÷&ÖBæf÷&ÖB‡F÷FÄW7F–ÖFRæ†–v‚’²r&÷‚âŒ+#RR’s¢u6–âW7F–Ö6–öæW2W7;öÆ2s°¢–b†Ö—76–æu&–6W2bgF÷FÄW7F–ÖFRæ6÷VçB–F—•FW‡CÒu&6–Ã¢r¶F—•FW‡B²r+rfÇFâr¶Ö—76–æu&–6W3°¢Fö7VÖVçBævWDVÆVÖVçD'”–B‚wF÷DF—’r’çFW‡D6öçFVçCÖ'V–ÆBæÆVæwFƒöF—•FW‡C¢%VæF–VçFR#°¢Fö7VÖVçBævWDVÆVÖVçD'”–B‚wF÷EFÆÆW"r’çFW‡D6öçFVçCÖ'V–ÆBæÆVæwFƒò%VæF–VçFRFRF&–f2FRFÆÆW"VâW7;#¢%VæF–VçFR#°¢Fö7VÖVçBævWDVÆVÖVçD'”–B‚v'V–ÆD—Gbr’æ–ææW$…DÔÃÖ'V–ÆBæÆVæwFƒö—Gd&FvR‚%$Ud•4""Â&ÆvV"æòFWFW&Ö–æ6’W7F6öæf–wW&6œ;6âW2ÆVvÂ"“¢sÇ7â6Æ73Ò'6ÖÆÂ#å6–âVÆVÖVçF÷2FöFl:ÖãÂ÷7ãâs°¢f"†ÃÖFö7VÖVçBævWDVÆVÖVçD'”–B‚v†öÖôÆ–æRr“°¢†ÂçFW‡D6öçFVçCÖ'V–ÆBæÆVæwFƒò$6öæf—&Ö6FÖöF–f–66œ;6â6öâVÂÖçVÂFR&Vf÷&Ö2f–vVçFR’VæW7F6œ;6â•Ebâæò†’6÷7FW2FR†öÖöÆöv6œ;6âfW&–f–6F÷2&W7F÷2VÆVÖVçF÷2â#¢"#°¢f"ÆW'G3Ö6ö×DÆW'G2‚“°¢f"6#ÖFö7VÖVçBævWDVÆVÖVçD'”–B‚v6ö×D&÷‚r“°¢6"æ–ææW$…DÔÃÖÆW'G2æÆVæwFƒöÆW'G2æÖ†gVæ7F–öâ‡'VÆR—°¢f"&V3×'VÆRç&V6öÖÖVæFF–öã°¢f"&WÆ6VÖVçC×&V2ç&WÆ6VÖVçC°¢f"F&vWDæÖSÖ'V–ÆD—FVÔæÖR‡&V2çF&vWB“°¢f"&WÆ6VÖVçDæÖS×&WÆ6VÖVçCö'V–ÆD—FVÔæÖR‡&WÆ6VÖVçB“¢"#°¢f"7F–öã×&V2æ7F–öãÓÓÒ'&VÖ÷fR'ÇÇ&V2æ7F–öãÓÓÒ'&WÆ6R#òsÆ'WGFöâ6Æ73Ò&'FâÖv†÷7B"FF×'VÆRÖ7F–öãÒ"r¶W66T‡FÖÂ‡'VÆRæ–B’²r#âr²‡&V2æ7F–öãÓÓÒ'&VÖ÷fR#ò%V—F""¶W66T‡FÖÂ‡F&vWDæÖR“¢%7W7F—GV—""¶W66T‡FÖÂ‡F&vWDæÖR’²"÷""¶W66T‡FÖÂ‡&WÆ6VÖVçDæÖR’’²sÂö'WGFöãâs¢rs°¢f"6÷W&6W3×'VÆRç6÷W&6W2æÖ†gVæ7F–öâ‡6÷W&6R—·&WGW&âsÆÆ“ãÆ‡&VcÒ"r¶W66T‡FÖÂ‡6÷W&6RçW&Â’²r"F&vWCÒ%ö&Ææ²"&VÃÒ&æö÷VæW"æ÷&VfW'&W"#âr¶W66T‡FÖÂ‡6÷W&6RæÆ&VÂ’²sÂöâ+r6öç7VÇFFr¶W66T‡FÖÂ‡6÷W&6Ræ6†V6¶VDB’²sÂöÆ“âs·Ò’æ¦ö–â‚rr“°¢f"G—TÆ&VÃ×¶–æ6ö×F–&ÆS¢$–æ6ö×F–&–Æ–FB"Ç&WÆ6W3¢%7W7F—GV6œ;6â"Ç&WV—&W3¢%&WV—6—Fò"ÆÇFW&æF—fS¢$ÇFW&æF—f'Õ·'VÆRçG—U×ÇÂ%&VvÆ#°¢&WGW&âsÆF—b6Æ73Ò&ÆW'Bv&æ"#ãÇ7G&öæsâr·G—TÆ&VÂ²sÂ÷7G&öæsãÇâr¶W66T‡FÖÂ‡'VÆRæW‡ÆæF–öâ’²sÂ÷ãÇãÇ7G&öæså&V6öÖVæF6œ;6ã£Â÷7G&öæsâr¶W66T‡FÖÂ‡&V2çFW‡B’²‡&WÆ6VÖVçDæÖSòrÇ7ãäVÆVÖVçFò&÷VW7Fó¢r¶W66T‡FÖÂ‡&WÆ6VÖVçDæÖR’²rãÂ÷7ãâs¢rr’²sÂ÷âr¶7F–öâ²sÇVÂ6Æ73Ò'6÷W&6RÖÆ—7B#âr·6÷W&6W2²sÂ÷VÃãÂöF—câs°¢Ò’æ¦ö–â‚rr“¢†'V–ÆBæÆVæwFƒòsÆF—b6Æ73Ò&ÆW'Bv&æ"#ä6ö×F–&–Æ–FB6–âWfÇV#¢æò†’&VvÆ26öâgVVçFR&W7F6öÖ&–æ6œ;6ââ6öæf—&ÖVÂ§W7FR÷"d”âçFW2FR6ö×&"òÖöçF"ãÂöF—câs¢rr“°¢6"çVW'•6VÆV7F÷$ÆÂ‚u¶FF×'VÆRÖ7F–öåÒr’æf÷$V6‚†gVæ7F–öâ†'Fâ—¶'FâæFDWfVçDÆ—7FVæW"‚v6Æ–6²rÆgVæ7F–öâ‚—¶Ç”6ö×F–&–Æ—G•'VÆR†'FâævWDGG&–'WFR‚vFF×'VÆRÖ7F–öâr’“·Ò“·Ò“°¢f"6fTæ÷F–6SÖFö7VÖVçBævWDVÆVÖVçD'”–B‚v'V–ÆE6fU7FFRr“°¢f"6fVC×6fT'V–ÆE7FFR†'V–ÆE7F÷&vRÆ6FÆörçfV†–6ÆRæ–BÆ'V–ÆB“°¢–b‡6fTæ÷F–6R—6fTæ÷F–6RçFW‡D6öçFVçC×6fVCò$'V–ÆBwV&FFVâW7FRæfVvF÷#²æò6RVçl:ÖÂ6W'f–F÷"â#¢$æò6RVFòwV&F"VâW7FRæfVvF÷"âFW66&vVÂ&W7VÖVâçFW2FR6Æ—"â#°§Ğ¦gVæ7F–öâ'V–ÆD—FVÔ¶W’†—FVÒ—·&WGW&â—FVÒæ¶–æB²#¢"¶—FVÒæ–C·Ğ¦gVæ7F–öâ&VæFW%&W—%&W‚—°¢f"æVÃÖFö7VÖVçBævWDVÆVÖVçD'”–B‚'&W—%&W"“°¢–b‚æVÂ—&WGW&ã°¢–b‚'V–ÆBæÆVæwF‚—·æVÂæ†–FFVã×G'VS·æVÂæ–ææW$…DÔÃÒ"#¶7F—fU&W¶W“Ò"#·&WGW&ã·Ğ¢f"¶W—3Ö'V–ÆBæÖ†'V–ÆD—FVÔ¶W’“°¢–b†¶W—2æ–æFW„öb†7F—fU&W¶W’“Ã–7F—fU&W¶W“Ö¶W—5³Ó°¢f"7W'&VçCÖ'V–ÆBæf–æB†gVæ7F–öâ†—FVÒ—·&WGW&â'V–ÆD—FVÔ¶W’†—FVÒ“ÓÓÖ7F—fU&W¶W“·Ò“°¢–b‚7W'&VçB—·æVÂæ†–FFVã×G'VS·&WGW&ã·Ğ¢7W'&VçBç&W—%&VF–æW73Öæ÷&ÖÆ—¦U&W—%&VF–æW72†7W'&VçBç&W—%&VF–æW72“°¢f"&öw&W73ÖvWE&W—%&VF–æW75&öw&W72†7W'&VçBç&W—%&VF–æW72“°¢f"÷F–öç3Ö'V–ÆBæÖ†gVæ7F–öâ†—FVÒ—·f"¶W“Ö'V–ÆD—FVÔ¶W’†—FVÒ“·&WGW&âsÆ÷F–öâfÇVSÒ"r¶W66T‡FÖÂ†¶W’’²r"r²†¶W“ÓÓÖ7F—fU&W¶W“òr6VÆV7FVBs¢rr’²sâr¶W66T‡FÖÂ†—FVÒææöÖ'&R’²sÂö÷F–öãâs·Ò’æ¦ö–â‚rr“°¢f"6†V6·3Õ$U•%õ$TD”äU55õ5DU2æÖ†gVæ7F–öâ‡7FW—·&WGW&âsÆÆ&VÂ6Æ73Ò'&W—"Ö6†V6²#ãÆ–çWBG—SÒ&6†V6¶&÷‚"FF×&W—"Ö6†V6³Ò"r·7FWæ–B²r"r²†7W'&VçBç&W—%&VF–æW75·7FWæ–EÓòr6†V6¶VBs¢rr’²sãÇ7ãâr¶W66T‡FÖÂ‡7FWæÆ&VÂ’²sÂ÷7ããÂöÆ&VÃâs·Ò’æ¦ö–â‚rr“°¢æVÂæ†–FFVãÖfÇ6S°¢æVÂæ–ææW$…DÔÃÒsÆƒ2–CÒ'&W—%&WF—FÆR#å&W&"çFW2FR&W&#Âöƒ3ãÇ6Æ73Ò'6ÖÆÂ#äÆ—7F&Wf–&÷&væ—¦"VÂG&&¦òâæò6öçF–VæR–ç7G'V66–öæW2FRFW6ÖöçF¦Ræ’6öæf—&Ö6ö×F–&–Æ–FBãÂ÷ãÆÆ&VÂf÷#Ò'&W—%&W—FVÒ#äVÆVÖVçFòFRÆ'V–ÆCÂöÆ&VÃãÇ6VÆV7B–CÒ'&W—%&W—FVÒ#âr¶÷F–öç2²sÂ÷6VÆV7CãÆf–VÆG6WB6Æ73Ò'&W—"Ö6†V6¶Æ—7B#ãÆÆVvVæCä6ö×'VV&çFW2FRV×W¦#ÂöÆVvVæCâr¶6†V6·2²sÂöf–VÆG6WCãÇ6Æ73Ò'&W—"×&öw&W72"&öÆSÒ'7FGW2#ä6ö×&ö&6–öæW2Ö&6F2÷"F“¢r·&öw&W72æ6ö×ÆWFVB²rFRr·&öw&W72çF÷FÂ²rãÂ÷ãÇ6Æ73Ò&FF×v&æ–ær#ãÇ7G&öæsäæòV×–V6W26–âVâ&ö6VF–Ö–VçFòFRFÆÆW"Æ–6&ÆRW7Ff&–çFRãÂ÷7G&öæsâÆ2Ö&626öâVææ÷FW'6öæÃ¢vV$6ö6†TôTÒæòfW&–f–6VÂd”âÂÆ–W¦ÂÆ6VwW&–FBæ’VÂ&ö6VF–Ö–VçFòâ6’fÇF–æf÷&Ö6œ;6âòWV—òÂ6öç7VÇFVâ&öfW6–öæÂãÂ÷âs°¢æVÂçVW'•6VÆV7F÷"‚"7&W—%&W—FVÒ"’æFDWfVçDÆ—7FVæW"‚&6†ævR"ÆgVæ7F–öâ‚—¶7F—fU&W¶W“×F†—2çfÇVS·&VæFW%&W—%&W‚“·Ò“°¢æVÂçVW'•6VÆV7F÷$ÆÂ‚%¶FF×&W—"Ö6†V6µÒ"’æf÷$V6‚†gVæ7F–öâ†–çWB—¶–çWBæFDWfVçDÆ—7FVæW"‚&6†ævR"ÆgVæ7F–öâ‚—°¢f"—FVÓÖ'V–ÆBæf–æB†gVæ7F–öâ†6æF–FFR—·&WGW&â'V–ÆD—FVÔ¶W’†6æF–FFR“ÓÓÖ7F—fU&W¶W“·Ò“°¢–b‚—FVÒ—&WGW&ã°¢—FVÒç&W—%&VF–æW73Öæ÷&ÖÆ—¦U&W—%&VF–æW72†—FVÒç&W—%&VF–æW72“°¢—FVÒç&W—%&VF–æW75¶–çWBævWDGG&–'WFR‚&FF×&W—"Ö6†V6²"•ÓÖ–çWBæ6†V6¶VC°¢&VæFW$'V–ÆB‚“°¢Ò“·Ò“°§Ğ¦gVæ7F–öâW66T‡FÖÂ‡fÇVR—·&WGW&â7G&–ær‡fÇVR’ç&WÆ6R‚õ²cÃâ"uÒörÆgVæ7F–öâ†6†"—·&WGW&â²"b#¢"f×²"Â#Â#¢"fÇC²"Â#â#¢"fwC²"Âr"s¢"gV÷C²"Â"r#¢"b33“²'Õ¶6†%Ó·Ò“·Ğ¦gVæ7F–öâ'V–ÆD—FVÔæÖR‡&VfW&Væ6R—°¢f"6÷W&6S×&VfW&Væ6Ræ¶–æCÓÓÒ'–W¦#÷'D'”–B‡&VfW&Væ6Ræ–B“§W'”–B‡&VfW&Væ6Ræ–B“°¢&WGW&â6÷W&6S÷6÷W&6RææöÖ'&S¢&VÆVÖVçFòæòF—7öæ–&ÆR#°§Ğ¦gVæ7F–öâ'V–ÆD—FVÕ&V6÷&B†—FVÒ—·&WGW&â—FVÒæ¶–æCÓÓÒ'–W¦#÷'D'”–B†—FVÒæ–B“§W'”–B†—FVÒæ–B“·Ğ¦gVæ7F–öâ'V–ÆD—FVÕ&–6U&ævR†—FVÒ—°¢f"&V6÷&CÖ'V–ÆD—FVÕ&V6÷&B†—FVÒ“°¢f"&ævW3Ò‡&V6÷&C÷7æ—6…&–6U6÷W&6W2‡&V6÷&B“¥µÒ’æÖ†gVæ7F–öâ‡6÷W&6R—·&WGW&âW7F–ÖFU&–6U&ævR‡6÷W&6Rç&–6RæÖ÷VçBÃã#R“·Ò“°¢–b‚&ævW2æÆVæwF‚—&WGW&âçVÆÃ°¢&WGW&â&ævW2ç&VGV6R†gVæ7F–öâ‡F÷FÂÇ&ævR—·&WGW&â´ÖF‚æÖ–â‡F÷FÅ³ÒÇ&ævU³Ò’ÄÖF‚æÖ‚‡F÷FÅ³ÒÇ&ævU³Ò•Ó·ÒÇ&ævW5³Ò“°§Ğ¦gVæ7F–öâ'V–ÆD—FVÕ&–6TÖ&·W†—FVÒ—°¢f"&ævSÖ'V–ÆD—FVÕ&–6U&ævR†—FVÒ“°¢&WGW&â&ævSòsÇ7â6Æ73Ò&'V–ÆB×&–6R#âr¶WW&ôf÷&ÖBæf÷&ÖB‡&ævU³Ò’²~(	2r¶WW&ôf÷&ÖBæf÷&ÖB‡&ævU³Ò’²sÇ6ÖÆÃì+#RSÂ÷6ÖÆÃãÂ÷7ãâs¢sÇ7â6Æ73Ò'6ÖÆÂ#çVæF–VçFSÂ÷7ãâs°§Ğ¦gVæ7F–öâ'V–ÆD—FVÔg&öÕ&VfW&Væ6R‡&VfW&Væ6R—°¢–b‡&VfW&Væ6Ræ¶–æCÓÓÒ'–W¦"—°¢f"'C×'D'”–B‡&VfW&Væ6Ræ–B“°¢&WGW&â'C÷¶¶–æC¢'–W¦"Æ–C§'Bæ–BÆæöÖ'&S§'BææöÖ'&R²"‡6W&–R’"Ç&V6–ó¦çVÆÂÆÖæôö'&¦çVÆÂÆ—Gc¢%$Ud•4"'Ó¦çVÆÃ°¢Ğ¢f"Ww&FS×W'”–B‡&VfW&Væ6Ræ–B“°¢&WGW&âWw&FS÷¶¶–æC¢'Ww&FR"Æ–C§Ww&FRæ–BÆæöÖ'&S§Ww&FRææöÖ'&RÇ&V6–ó¦çVÆÂÆÖæôö'&¦çVÆÂÆ—Gc¢%$Ud•4""Æ†öÖó¦çVÆÇÓ¦çVÆÃ°§Ğ¦gVæ7F–öâÇ”6ö×F–&–Æ—G•'VÆR‡'VÆT–B—°¢f"'VÆSÒ†6FÆöræ6ö×F–&–Æ—G•'VÆW7ÇÅµÒ’æf–æB†gVæ7F–öâ†6æF–FFR—·&WGW&â6æF–FFRæ–CÓÓ×'VÆT–C·Ò“°¢–b‚'VÆR—&WGW&ã°¢f"F&vWC×'VÆRç&V6öÖÖVæFF–öâçF&vWC°¢–b‚'V–ÆBç6öÖR†gVæ7F–öâ†—FVÒ—·&WGW&â—FVÒæ¶–æCÓÓ×F&vWBæ¶–æBbf—FVÒæ–CÓÓ×F&vWBæ–C·Ò’—&WGW&ã°¢'V–ÆCÖ'V–ÆBæf–ÇFW"†gVæ7F–öâ†—FVÒ—·&WGW&â†—FVÒæ¶–æCÓÓ×F&vWBæ¶–æBbf—FVÒæ–CÓÓ×F&vWBæ–B“·Ò“°¢–b‡'VÆRç&V6öÖÖVæFF–öâæ7F–öãÓÓÒ'&WÆ6R"bg'VÆRç&V6öÖÖVæFF–öâç&WÆ6VÖVçB—°¢f"&WÆ6VÖVçCÖ'V–ÆD—FVÔg&öÕ&VfW&Væ6R‡'VÆRç&V6öÖÖVæFF–öâç&WÆ6VÖVçB“°¢–b‡&WÆ6VÖVçBbb'V–ÆBç6öÖR†gVæ7F–öâ†—FVÒ—·&WGW&â—FVÒæ¶–æCÓÓ×&WÆ6VÖVçBæ¶–æBbf—FVÒæ–CÓÓ×&WÆ6VÖVçBæ–C·Ò’–'V–ÆBçW6‚‡&WÆ6VÖVçB“°¢Ğ¢&VæFW$'V–ÆB‚“°§Ğ¦Fö7VÖVçBævWDVÆVÖVçD'”–B‚v6ÆV$'V–ÆBr’æFDWfVçDÆ—7FVæW"‚v6Æ–6²rÆgVæ7F–öâ‚—¶'V–ÆCÕµÓ·&VæFW$'V–ÆB‚“·Ò“°¦Fö7VÖVçBævWDVÆVÖVçD'”–B‚vFÄ'V–ÆBr’æFDWfVçDÆ—7FVæW"‚v6Æ–6²rÆgVæ7F–öâ‚—°¢–b‚'V–ÆBæÆVæwF‚—¶fÆ6„'Fâ‡F†—2ÆfÇ6R“·&WGW&ã·Ğ¢f"Æ–æW3Õ²%vV$6ö6†TôTÒ(	BÖ’'V–ÆB"Â$$Õr6W&–R„Sƒr’†’+rãCd##"+r&RÔÄ4’…Tc3õTc3"’"Â$fV6†¢"¶æWrFFR‚’çFôÆö6ÆTFFU7G&–ær‚vW2ÔU2r’Â"%Ó°¢f"7FGW4Æ&VÇ3×·ÆææVC¢'Ææ–f–6F"ÇW&6†6VC¢&6ö×&F"Æ–ç7FÆÆVC¢&ÖöçFF'Ó°¢'V–ÆBæf÷$V6‚†gVæ7F–öâ†"—·f"&ævSÖ'V–ÆD—FVÕ&–6U&ævR†"“·f"&VF–æW73ÖvWE&W—%&VF–æW75&öw&W72†"ç&W—%&VF–æW72“¶Æ–æW2çW6‚‚"Ò"¶"ææöÖ'&R²"+rW7FFò"²‡7FGW4Æ&VÇ5¶"ç7FGW5×ÇÂ'Ææ–f–6F"’²"+r&V6–òU2"²‡&ævSöWW&ôf÷&ÖBæf÷&ÖB‡&ævU³Ò’².(	2"¶WW&ôf÷&ÖBæf÷&ÖB‡&ævU³Ò’²"&÷‚âŒ+#RR’#¢'VæF–VçFR"’²"+r&W&6œ;6âæ÷FF¢"·&VF–æW72æ6ö×ÆWFVB²"ò"·&VF–æW72çF÷FÂ²"†æòfÆ–FF÷"ÆvV"’+r6ö×F–&–Æ–FBô•EbVæF–VçFR"“·Ò“°¢f"F÷FÇ3Ö'V–ÆBç&VGV6R†gVæ7F–öâ‡F÷FÂÆ—FVÒ—·f"&ævSÖ'V–ÆD—FVÕ&–6U&ævR†—FVÒ“·&WGW&â&ævS÷¶Æ÷s§F÷FÂæÆ÷r·&ævU³ÒÆ†–vƒ§F÷FÂæ†–v‚·&ævU³ÒÆ6÷VçC§F÷FÂæ6÷VçB³Ó§F÷FÃ·ÒÇ¶Æ÷s£Æ†–vƒ£Æ6÷VçC£Ò“°¢Æ–æW2çW6‚‚""Â%F÷FÂ&6–ÂFR&V6Ö&–÷2W7;¢"²‡F÷FÇ2æ6÷VçCöWW&ôf÷&ÖBæf÷&ÖB‡F÷FÇ2æÆ÷r’².(	2"¶WW&ôf÷&ÖBæf÷&ÖB‡F÷FÇ2æ†–v‚’²"&÷‚âŒ+#RR’#¢'VæF–VçFR"’²"â"Â$Æ2W7F–Ö6–öæW2æò–æ6ÇW–Vâ÷'FW2æ’ÖæòFRö'&²Æ6ö×F–&–Æ–FB’ÆVvÆ–FBFV&Vâ6öæf—&Ö'6R&VÂd”âö6öæf–wW&6œ;6âW†7F÷2â"Â$Æ'V–ÆB6RwV&FVâVÂæfVvF÷#²æò6öçF–VæRd”âæ’ÖG,:Ö7VÆâ"“°¢f"&Æö#ÖæWr&Æö"…¶Æ–æW2æ¦ö–â‚%Æâ"•ÒÇ·G—S¢'FW‡B÷Æ–ã¶6†'6WC×WFbÓ‚'Ò“°¢f"ÖFö7VÖVçBæ7&VFTVÆVÖVçB‚vr“¶æ‡&VcÕU$Âæ7&VFTö&¦V7EU$Â†&Æö"“¶æF÷væÆöCÒ&'V–ÆB×vV&6ö6†VöVÒÖSƒrçG‡B#¶Fö7VÖVçBæ&öG’æVæD6†–ÆB†“¶æ6Æ–6²‚“¶ç&VÖ÷fR‚“°¢6WEF–ÖV÷WB†gVæ7F–öâ‚—µU$Âç&Wfö¶Tö&¦V7EU$Â†æ‡&Vb“·ÒÃ#“°¢fÆ6„'Fâ‡F†—2ÇG'VR“°§Ò“°¦Fö7VÖVçBçVW'•6VÆV7F÷$ÆÂ‚u¶FF×&W6WEÒr’æf÷$V6‚†gVæ7F–öâ†"—¶"æFDWfVçDÆ—7FVæW"‚v6Æ–6²rÆgVæ7F–öâ‚—°¢f"³Ö"ævWDGG&–'WFR‚vFF×&W6WBr“¶'V–ÆCÕµÓ°¢–b†³ÓÓÒ&6ÆÆR"—µ²'W×æVÂ"Â'WÖg&Væ÷2%Òæf÷$V6‚†gVæ7F–öâ†–B—·f"S×W'”–B†–B“¶'V–ÆBçW6‚‡¶¶–æC¢'Ww&FR"Æ–C§Ræ–BÆæöÖ'&S§RææöÖ'&RÇ&V6–ó¦çVÆÂÆÖæôö'&¦çVÆÂÆ—Gc¢%$Ud•4""Æ†öÖó¦çVÆÇÒ“·Ò“·Ğ¢–b†³ÓÓÒ&ÖçB"—µ²&f–ÇG&ò"Â'F"Â'FW&Ö÷7FFò%Òæf÷$V6‚†gVæ7F–öâ†–B—·f"×'D'”–B†–B“¶'V–ÆBçW6‚‡¶¶–æC¢'–W¦"Æ–C§æ–BÆæöÖ'&S§ææöÖ'&R²"‡6W&–R’"Ç&V6–ó¦çVÆÂÆÖæôö'&¦çVÆÂÆ—Gc¢%$Ud•4"'Ò“·Ò“·Ğ¢–b†³ÓÓÒ&†öÖò"—µ²'W×&÷66F"Â'W×7FvS%Òæf÷$V6‚†gVæ7F–öâ†–B—·f"S×W'”–B†–B“¶'V–ÆBçW6‚‡¶¶–æC¢'Ww&FR"Æ–C§Ræ–BÆæöÖ'&S§RææöÖ'&RÇ&V6–ó¦çVÆÂÆÖæôö'&¦çVÆÂÆ—Gc¢%$Ud•4""Æ†öÖó¦çVÆÇÒ“·Ò“·Ğ¢&VæFW$'V–ÆB‚“°§Ò“·Ò“° ¢ò¢ÓÓÓÓÓÓÓÓÓÓÓÒUu$DU2u$”BÓÓÓÓÓÓÓÓÓÓÓÒ¢ğ§f"VsÖFö7VÖVçBævWDVÆVÖVçD'”–B‚wWw&–Br“°¥Uu$DU2æf÷$V6‚†gVæ7F–öâ‡R—°¢f"CÖFö7VÖVçBæ7&VFTVÆVÖVçB‚vF—br“¶Bæ6Æ74æÖSÒ'W6&B#°¢Bæ–ææW$…DÔÃÒsÆƒ3âr·RææöÖ'&R²sÂöƒ3ãÇ7â6Æ73Ò'6ÖÆÂ#å6ö'&S¢r²‡Rç–W¦÷'D'”–B‡Rç–W¦’ææöÖ'&S¢‡Rç–W¦G‡GÇÂw6–âf–6†VâÆ6VÖ–ÆÆr’’²sÂ÷7ãâr·&–6TW7F–ÖFTÖ&·W‡R’²sÇ6Æ73Ò'6ÖÆÂ#å&VæF–Ö–VçFòÂ6ö×F–&–Æ–FBR•Eb6RWfÌ;¦â'FRâVâf–ÇG&òVæ—fW'6ÂæòW2WFöÜ:F–6ÖVçFR6ö×F–&ÆR6öâVÂSƒrãÂ÷âr¶—Gd&FvR‚%$Ud•4""Â'&Wf—6f–6†FVÂ6ö×öæVçFR’†öÖöÆöv6œ;6âÆ–6&ÆR"’²sÆF—b6Æ73Ò&FWF–ÂÖ7F–öç2#ãÆ'WGFöâ6Æ73Ò&'FâÖv†÷7B#ä;F—"Æ'V–ÆB‡VæF–VçFRFRfÆ–F"“Âö'WGFöããÂöF—câs°¢BçVW'•6VÆV7F÷"‚v'WGFöâr’æFDWfVçDÆ—7FVæW"‚v6Æ–6²rÆgVæ7F–öâ‚—·f"'Fã×F†—3¶fÆ6„'Fâ†'FâÆFEFô'V–ÆB‡¶¶–æC¢'Ww&FR"Æ–C§Ræ–BÆæöÖ'&S§RææöÖ'&RÇ&V6–ó¦çVÆÂÆÖæôö'&¦çVÆÂÆ—Gc¢%$Ud•4""Æ†öÖó¦çVÆÇÒ’“·Ò“°¢VræVæD6†–ÆB†B“°§Ò“° ¢ò¢ÓÓÓÓÓÓÓÓÓÓÓÒô$Bò<8ÔåDôÔ2ÓÓÓÓÓÓÓÓÓÓÓÒ¢ğ¦gVæ7F–öâ6V&6„ö&B‚—°¢f"&sÖFö7VÖVçBævWDVÆVÖVçD'”–B‚vö&Er’çfÇVS°¢f"&÷ƒÖFö7VÖVçBævWDVÆVÖVçD'”–B‚vö&E&W7VÇBr“°¢–b‚&rçG&–Ò‚’—¶&÷‚æ–ææW$…DÔÃÒ"#·&WGW&ã·Ğ¢f"†—G3×6V&6„ö&D6FÆör‡&rÅ%E2“°¢–b‚†—G2æÆVæwF‚—¶&÷‚æ–ææW$…DÔÃÒsÆF—b6Æ73Ò&ÆW'Bv&æ"#å6–â6ö–æ6–FVæ6–VâÆ6VÖ–ÆÆ7GVÂâ&Wf—6VÂ<;6F–vò†f÷&ÖFò‡‡‚’ò'VV&6öâÆ÷266W6÷2,:–F÷2FR&¦òãÂöF—câs·&WGW&ã·Ğ¢&÷‚æ–ææW$…DÔÃÖ†—G2æÖ†gVæ7F–öâ‡—·&WGW&âsÆF—b6Æ73Ò&ÆW'Bv&æ"#ä6ö–æ6–FVæ6–÷&–VçFF—fFRÆ6VÖ–ÆÆ¢Æ'WGFöâ6Æ73Ò&'FâÖv†÷7B"FFÖv÷FóÒ"r·æ–B²r#âr·ææöÖ'&R²sÂö'WGFöãâÇ7â6Æ73Ò&Ööæò#âr²††56÷W&6VE&VfW&Væ6R‡“÷æöVÓ¢'&VfW&Væ6–VæF–VçFRFRVF—F""’²sÂ÷7ãâ(	B6öæf—&ÖÆÆ–66œ;6â6öâVÂd”âçFW2FR6ö×&"ò&W&"ãÂöF—câs·Ò’æ¦ö–â‚rr“°¢&÷‚çVW'•6VÆV7F÷$ÆÂ‚u¶FFÖv÷FõÒr’æf÷$V6‚†gVæ7F–öâ†"—¶"æFDWfVçDÆ—7FVæW"‚v6Æ–6²rÆgVæ7F–öâ‚—·6VÆV7E'B†"ævWDGG&–'WFR‚vFFÖv÷Fòr’ÇG'VR“·Ò“·Ò“°§Ğ¦Fö7VÖVçBævWDVÆVÖVçD'”–B‚vö&D'Fâr’æFDWfVçDÆ—7FVæW"‚v6Æ–6²rÇ6V&6„ö&B“°¦Fö7VÖVçBævWDVÆVÖVçD'”–B‚vö&Er’æFDWfVçDÆ—7FVæW"‚v¶W–F÷vârÆgVæ7F–öâ†R—¶–b†Ræ¶W“ÓÓÒtVçFW"r—6V&6„ö&B‚“·Ò“°¢ò¢66W6÷2,:–F÷3¢<;6F–v÷2&W6VçFW2VâÆ6VÖ–ÆÆ²<:ÖçMúÖÚ$z{-®éÜj×7VÖVçBævWDVÆVÖVçD'”–B‚v—Gd6†ævRr“°¦gVæ7F–öâ&Vg&W6„—Gd'V–ÆD÷F–öç2‚—°¢–b‚—Gd6†ævU6VÆV7B—&WGW&ã°¢f"6VÆV7FVCÖ—Gd6†ævU6VÆV7BçfÇVS°¢—Gd6†ævU6VÆV7BçVW'•6VÆV7F÷$ÆÂ‚u¶FFÖ'V–ÆBÖ÷F–öåÒr’æf÷$V6‚†gVæ7F–öâ†÷F–öâ—¶÷F–öâç&VÖ÷fR‚“·Ò“°¢vWD—Gd'V–ÆD÷F–öç2†'V–ÆB’æf÷$V6‚†gVæ7F–öâ†VçG'’—°¢f"÷F–öãÖFö7VÖVçBæ7&VFTVÆVÖVçB‚v÷F–öâr“°¢÷F–öâçfÇVSÖVçG'’çfÇVS¶÷F–öâçFW‡D6öçFVçCÖVçG'’æÆ&VÃ¶÷F–öâç6WDGG&–'WFR‚vFFÖ'V–ÆBÖ÷F–öârÂwG'VRr“°¢—Gd6†ævU6VÆV7Bæ–ç6W'D&Vf÷&R†÷F–öâÆ—Gd6†ævU6VÆV7BçVW'•6VÆV7F÷"‚v÷F–öå·fÇVSÒ&÷F†W"%Òr’“°¢Ò“°¢—Gd6†ævU6VÆV7BçfÇVS×6VÆV7FVC°¢–b†—Gd6†ævU6VÆV7BçfÇVRÓ×6VÆV7FVB–—Gd6†ævU6VÆV7BçfÇVSÒ"#°§Ğ§f"—Gd'V–ÆE&ö×CÒ"#°¦gVæ7F–öâ&W&T—Gdf÷$'V–ÆD—FVÒ†–æFW‚—°¢f"—FVÓÖ'V–ÆE¶–æFW…Ó¶–b‚—FV×ÇÂ—Gd6†ævU6VÆV7B—&WGW&ã°¢&Vg&W6„—Gd'V–ÆD÷F–öç2‚“°¢—Gd6†ævU6VÆV7BçfÇVSÒ&'V–ÆC¢"¶'V–ÆD—FVÔ¶W’†—FVÒ“°¢–b‚&W6öÇfT—Gd6†ævU6VÆV7F–öâ†—Gd6†ævU6VÆV7BçfÇVRÆ'V–ÆBÅUu$DU2’—&WGW&ã°¢f"FW67&—F–öãÖFö7VÖVçBævWDVÆVÖVçD'”–B‚v—GdFW67&—F–öâr“°¢f"&ö×CÒ%V–W&ò6öæf—&Ö"6’Æ–ç7FÆ6œ;6âò7W7F—GV6œ;6âFR"¶—FVÒææöÖ'&R²"&WV–W&RVæ6öç7VÇF•Eb&W7FRfVŒ:Ö7VÆòâ#°¢–b‚FW67&—F–öâçfÇVRçG&–Ò‚—ÇÆFW67&—F–öâçfÇVSÓÓÖ—Gd'V–ÆE&ö×B—¶FW67&—F–öâçfÇVS×&ö×C¶—Gd'V–ÆE&ö×C×&ö×C·Ğ¢—GdG&gEfÇVSÒ"#¶Fö7VÖVçBævWDVÆVÖVçD'”–B‚v—GdG&gBr’æ†–FFVã×G'VS°¢f"6V7F–öãÖFö7VÖVçBævWDVÆVÖVçD'”–B‚v—Gbr“°¢f"&VGV6TÖ÷F–öã×v–æF÷ræÖF6„ÖVF–bgv–æF÷ræÖF6„ÖVF–‚r‡&VfW'2×&VGV6VBÖÖ÷F–öã¢&VGV6R’r’æÖF6†W3°¢6V7F–öâç67&öÆÄ–çFõf–Wr‡¶&V†f–÷#§&VGV6TÖ÷F–öãòvWFòs¢w6Öö÷F‚rÆ&Æö6³¢w7F'BwÒ“°¢—Gd6†ævU6VÆV7Bæfö7W2‡·&WfVçE67&öÆÃ§G'VWÒ“°§Ğ¥Uu$DU2æf÷$V6‚†gVæ7F–öâ‡Ww&FR—°¢f"÷F–öãÖFö7VÖVçBæ7&VFTVÆVÖVçB‚v÷F–öâr“°¢÷F–öâçfÇVS×Ww&FRæ–C°¢÷F–öâçFW‡D6öçFVçC×Ww&FRææöÖ'&S°¢—Gd6†ævU6VÆV7Bæ–ç6W'D&Vf÷&R†÷F–öâÆ—Gd6†ævU6VÆV7BçVW'•6VÆV7F÷"‚v÷F–öå·fÇVSÒ&÷F†W"%Òr’“°§Ò“°§&Vg&W6„—Gd'V–ÆD÷F–öç2‚“°§f"—GdG&gEfÇVSÒ"#°¦Fö7VÖVçBævWDVÆVÖVçD'”–B‚v—GeVW'”f÷&Òr’æFDWfVçDÆ—7FVæW"‚w7V&Ö—BrÆgVæ7F–öâ†R—°¢Rç&WfVçDFVfVÇB‚“°¢f"6VÆV7FVCÖ—Gd6†ævU6VÆV7BçfÇVS°¢f"6VÆV7FVD6†ævS×&W6öÇfT—Gd6†ævU6VÆV7F–öâ‡6VÆV7FVBÆ'V–ÆBÅUu$DU2“°¢f"6†ævTæÖS×6VÆV7FVD6†ævS÷6VÆV7FVD6†ævRæ—FVÒææöÖ'&S¢$÷G&ÖöF–f–66œ;6â#°¢f"'&æCÖFö7VÖVçBævWDVÆVÖVçD'”–B‚v—Gd'&æBr’çfÇVRçG&–Ò‚“°¢f"&VfW&Væ6SÖFö7VÖVçBævWDVÆVÖVçD'”–B‚v—Ge&VfW&Væ6Rr’çfÇVRçG&–Ò‚“°¢f"FW67&—F–öãÖFö7VÖVçBævWDVÆVÖVçD'”–B‚v—GdFW67&—F–öâr’çfÇVRçG&–Ò‚“°¢f"Fö73Ô'&’æg&öÒ†Fö7VÖVçBçVW'•6VÆV7F÷$ÆÂ‚v–çWE¶æÖSÒ&—GdFö72%Ó¦6†V6¶VBr’’æÖ†gVæ7F–öâ†–çWB—·&WGW&â–çWBçfÇVS·Ò“°¢f"Æ–æW3Õ°¢$4ôå5TÅD$Ud”4ô%$RTäÔôD”d”44œ94â(	BvV$6ö6†TôTÒ"À¢$fV6†FR&W&6œ;6ã¢"¶æWrFFR‚’çFôÆö6ÆTFFU7G&–ær‚vW2ÔU2r’À¢%fVŒ:Ö7VÆò–æF–6Fó¢$Õr6W&–RSƒr†’&RÔÄ4’+rãCd##"+rTc3õTc3"+rRVW'F2"À¢$–FVçF–f–66œ;6âÖçVÃ¢6öæf—&Ö"f&–çFR’Æ–66œ;6â÷"d”â6öâÆW7F6œ;6â•EbòVÂ6W'f–6–ò6öç7VÇFFòâ"À¢""À¢$6Ö&–ó¢"¶6†ævTæÖRÀ¢$Ö&6¢"²†'&æGÇÂ&æò–æF–6F"’À¢%&VfW&Væ6–öÖöFVÆó¢"²‡&VfW&Væ6WÇÂ&æò–æF–6Fò"’À¢$FW67&—6œ;6âFVÂ6Ö&–ò&W7V7FòÂfVŒ:Ö7VÆòFR6W&–S¢"À¢FW67&—F–öâÀ¢""À¢$Fö7VÖVçF6œ;6âF—7öæ–&ÆS¢"²†Fö72æÆVæwFƒöFö72æ¦ö–â‚#²"“¢&æò†R–æF–6FòFö7VÖVçF6œ;6âF—7öæ–&ÆR"’À¢""À¢%&VwVçF2&ÆW7F6œ;6â•EbòVÂ6W'f–6–òFR†öÖöÆöv6œ;6ã¢"À¢#â+ôW7FR6Ö&–ò6öæ7&WFò6R6öç6–FW&&Vf÷&Ö&W7Ff&–çFR’\:’<;6F–vòFVÂÖçVÂFR&Vf÷&Ö26RÆ–6ò"À¢#"â+õ\:’Fö7VÖVçF6œ;6âÂ6W'F–f–6F÷2’vVçFW2–çFW'f–æ–VçFW2W†–vRW7FR66óò"À¢#2â+õ6RæV6W6—F&÷–V7FòÂ–æf÷&ÖRFR6öæf÷&Ö–FBÂ6W'F–f–6FòFRFÆÆW"R÷G&Fö7VÖVçF6œ;6ãò"À¢#Bâ+ô7\:æFòFV&R–ç7V66–öæ'6R’\:’æ÷F6œ;6âÂ6’ÆwVæÂ6÷'&W7öæFRVâÆFö7VÖVçF6œ;6âFVÂfVŒ:Ö7VÆóò"À¢""À¢$gVVçFW2öf–6–ÆW2&6ö×&ö&"ÆfW'6œ;6âf–vVçFS¢"À¢$ÖçVÂFR&Vf÷&Ö3¢‡GG3¢òö–æGW7G&–ævö"æW2ô6Æ–FBÔ–æGW7G&–Â÷fV†–7VÆ÷2õv–æ2ö†öÖöÆöv6–öâ×fV†–7VÆ÷2æ7‚"À¢%&ö6VF–Ö–VçFò•Ec¢‡GG3¢òö–æGW7G&–ævö"æW2ô6Æ–FBÔ–æGW7G&–Â÷fV†–7VÆ÷2õv–æ2ö–ç7V66–öâ×FV6æ–6×fV†–7VÆ÷2æ7‚"À¢""À¢$W7FR&W7VÖVâ÷&væ—¦Væ6öç7VÇF²æòW2VâF–7FÖVâFRÆVvÆ–FBæ’7W7F—GW–RÆ6öæf—&Ö6œ;6âFRÆf&–çFRÂVÂ6ö×öæVçFR’ÆFö7VÖVçF6œ;6âÆ–6&ÆRâ ¢Ó°¢—GdG&gEfÇVSÖÆ–æW2æ¦ö–â‚%Æâ"“°¢Fö7VÖVçBævWDVÆVÖVçD'”–B‚v—GdG&gEFW‡Br’çFW‡D6öçFVçCÖ—GdG&gEfÇVS°¢Fö7VÖVçBævWDVÆVÖVçD'”–B‚v—GdG&gBr’æ†–FFVãÖfÇ6S°¢Fö7VÖVçBævWDVÆVÖVçD'”–B‚v—GdG&gE7FGW2r’çFW‡D6öçFVçCÒ%6RvVæW,;2VâW7FRæfVvF÷#²æò6R†Vçf–Fòæ’wV&FFòVâVâ6W'f–F÷"â#°§Ò“°¦Fö7VÖVçBævWDVÆVÖVçD'”–B‚v6÷”—GdG&gBr’æFDWfVçDÆ—7FVæW"‚v6Æ–6²rÆgVæ7F–öâ‚—°¢f"7FGW3ÖFö7VÖVçBævWDVÆVÖVçD'”–B‚v—GdG&gE7FGW2r“°¢–b‚—GdG&gEfÇVR—&WGW&ã°¢–b‚æf–vF÷"æ6Æ—&ö&GÇÂæf–vF÷"æ6Æ—&ö&Bçw&—FUFW‡B—·7FGW2çFW‡D6öçFVçCÒ$æò6RVFòW6"VÂ÷'FVÆW2âVVFW26VÆV66–öæ"VÂFW‡FòòFW66&v"VÂ&W7VÖVââ#·&WGW&ã·Ğ¢æf–vF÷"æ6Æ—&ö&Bçw&—FUFW‡B†—GdG&gEfÇVR’çF†Vâ†gVæ7F–öâ‚—·7FGW2çFW‡D6öçFVçCÒ%&W7VÖVâ6÷–FòÂ÷'FVÆW2â#·Ò’æ6F6‚†gVæ7F–öâ‚—·7FGW2çFW‡D6öçFVçCÒ$æò6RVFò6÷–"âVVFW26VÆV66–öæ"VÂFW‡FòòFW66&v"VÂ&W7VÖVââ#·Ò“°§Ò“°¦Fö7VÖVçBævWDVÆVÖVçD'”–B‚vF÷væÆöD—GdG&gBr’æFDWfVçDÆ—7FVæW"‚v6Æ–6²rÆgVæ7F–öâ‚—°¢–b‚—GdG&gEfÇVR—&WGW&ã°¢f"&Æö#ÖæWr&Æö"…¶—GdG&gEfÇVUÒÇ·G—S¢'FW‡B÷Æ–ã¶6†'6WC×WFbÓ‚'Ò“°¢f"W&ÃÕU$Âæ7&VFTö&¦V7EU$Â†&Æö"“°¢f"Æ–æ³ÖFö7VÖVçBæ7&VFTVÆVÖVçB‚vr“¶Æ–æ²æ‡&Vc×W&Ã¶Æ–æ²æF÷væÆöCÒ&6öç7VÇFÖ—Gb×vV&6ö6†VöVÒÖSƒrçG‡B#¶Fö7VÖVçBæ&öG’æVæD6†–ÆB†Æ–æ²“¶Æ–æ²æ6Æ–6²‚“¶Æ–æ²ç&VÖ÷fR‚“°¢6WEF–ÖV÷WB†gVæ7F–öâ‚—µU$Âç&Wfö¶Tö&¦V7EU$Â‡W&Â“·ÒÃ#“°¢Fö7VÖVçBævWDVÆVÖVçD'”–B‚v—GdG&gE7FGW2r’çFW‡D6öçFVçCÒ%&W7VÖVâFW66&vFòVâW7FRF—7÷6—F—fòâ#°§Ò“° ¢ò¢ÓÓÓÓÓÓÓÓÓÓÓÒ4TÄT44œ94â²4B††öö·2FVf–æ–F÷2G&2–æ—B’ÓÓÓÓÓÓÓÓÓÓÓÒ¢ğ§f"fö7W5–ãÖçVÆÃ°¦gVæ7F–öâ6VÆV7E'B†–BÆfö7W2—·6VÆV7FVD–CÖ–C·&VæFW$Æ—7B‚“·&VæFW$FWF–Â‚“¶–b†fö7W2bffö7W5–â–fö7W5–â†–B“¶–b†fö7W2bgv–æF÷ræ–ææW%v–GFƒÃÓs#—·f"FƒÖFö7VÖVçBævWDVÆVÖVçD'”–B‚vFWD‚r“¶–b†F‚–F‚ç67&öÆÄ–çFõf–Wr‡¶&V†f–÷#¢w6Öö÷F‚rÆ&Æö6³¢w7F'BwÒ“·×Ğ§&VæFW$Æ—7B‚“·&VæFW$FWF–Â‚“·&VæFW$'V–ÆB‚“° ¢ò¢ÓÓÓÓÓÓÓÓÓÓÓÒD…$TR+rd•4õ"ÓÓÓÓÓÓÓÓÓÓÓÒ¢ğ§f"7FvSÖFö7VÖVçBævWDVÆVÖVçD'”–B‚w7FvRr’Ç7FGW4VÃÖFö7VÖVçBævWDVÆVÖVçD'”–B‚w7FvU7FGW2r“°§f"66VæRÆ6ÖW&Ç&VæFW&W"Æ6öçG&öÇ2Æ6$w&÷WÆ&6Tw&÷WÆ†ööE—f÷BÇ–äÖW6†W3ÕµÒÇ'DÖW6†W3ÕµÒÆÆ–gDöãÖfÇ6RÆ6$Æ–gE“Ó°§f"&öG”ÖG3ÕµÒÆ¶W—4F÷vã×·Ó°¦gVæ7F–öâÖ¶TÆ&VÅ7&—FR†çVÒ—°¢f"3ÖFö7VÖVçBæ7&VFTVÆVÖVçB‚v6çf2r“¶2çv–GFƒÓ“c¶2æ†V–v‡CÓ“c·f"sÖ2ævWD6öçFW‡B‚s&Br“°¢ræ&Vv–åF‚‚“¶ræ&2ƒC‚ÃC‚ÃCÃÄÖF‚å’£"“¶ræf–ÆÅ7G–ÆSÒr33c–CBs¶ræf–ÆÂ‚“¶ræÆ–æUv–GFƒÓc¶rç7G&ö¶U7G–ÆSÒr6fffffbs¶rç7G&ö¶R‚“°¢ræf–ÆÅ7G–ÆSÒr6ffbs¶ræföçCÒv&öÆBCG‚&&Æ÷rÂ6ç2×6W&–bs¶rçFW‡DÆ–vãÒv6VçFW"s¶rçFW‡D&6VÆ–æSÒvÖ–FFÆRs¶ræf–ÆÅFW‡B…7G&–ær†çVÒ’ÃC‚ÃS“°¢f"FWƒÖæWrD…$TRä6çf5FW‡GW&R†2“·f"ÓÖæWrD…$TRå7&—FTÖFW&–Â‡¶Ö§FW‚ÆFWF…FW7C¦fÇ6RÇG&ç7&VçC§G'VWÒ“°¢f"3ÖæWrD…$TRå7&—FR†Ò“·2ç66ÆRç6WBƒã#"Ãã#"Ã“·2ç&VæFW$÷&FW#Ó#·&WGW&â3°§Ğ¦gVæ7F–öâ–æ—C4B‚—°¢66VæSÖæWrD…$TRå66VæR‚“·66VæRæfösÖæWrD…$TRäförƒƒSÃBÃ3“°¢6ÖW&ÖæWrD…$TRåW'7V7F—fT6ÖW&ƒC"Ç7FvRæ6Æ–VçEv–GF‚÷7FvRæ6Æ–VçD†V–v‡BÃãÃ“°¢6ÖW&ç÷6—F–öâç6WBƒRãBÃ"ãRÃRãb“²&VæFW&W#ÖæWrD…$TRåvV$tÅ&VæFW&W"‡¶çF–Æ–3§G'VWÒ“°¢&VæFW&W"ç6WE—†VÅ&F–ò„ÖF‚æÖ–â‡v–æF÷ræFWf–6U—†VÅ&F–òÃ"’“°¢&VæFW&W"ç6WE6—¦R‡7FvRæ6Æ–VçEv–GF‚Ç7FvRæ6Æ–VçD†V–v‡B“°¢&VæFW&W"ç6†F÷tÖæVæ&ÆVC×G'VS·&VæFW&W"ç6†F÷tÖçG—SÕD…$TRå4e6†F÷tÖ°¢&VæFW&W"çFöæTÖ–æsÕD…$TRä4U4f–ÆÖ–5FöæTÖ–æs·&VæFW&W"çFöæTÖ–ætW‡÷7W&SÓãS°¢7FvRæVæD6†–ÆB‡&VæFW&W"æFöÔVÆVÖVçB“°¢6öçG&öÇ3ÖæWr÷&&—D6öçG&öÇ2†6ÖW&Ç&VæFW&W"æFöÔVÆVÖVçB“°¢6öçG&öÇ2çF&vWBç6WBƒÃãcRÃ“¶6öçG&öÇ2æVæ&ÆTF×–æs×G'VS¶6öçG&öÇ2æÖ…öÆ$ævÆSÔÖF‚å’£ãc#¶6öçG&öÇ2æÖ–äF—7Fæ6SÓ"ã#¶6öçG&öÇ2æÖ„F—7Fæ6SÓ3°¢f"¶W“ÖæWrD…$TRäF—&V7F–öæÄÆ–v‡Bƒ†fffffbÃ"ãB“¶¶W’ç÷6—F–öâç6WBƒRÃ‚ÃB“¶¶W’æ67E6†F÷s×G'VS¶¶W’ç6†F÷ræÖ6—¦Rç6WBƒ#BÃ#B“·66VæRæFB†¶W’“°¢66VæRæFB†æWrD…$TRä†VÖ—7†W&TÆ–v‡Bƒ†&FC6S‚ÃƒC#Ããr’“°¢f"&–ÓÖæWrD…$TRäF—&V7F–öæÄÆ–v‡Bƒƒvf#&fbÃã“·&–Òç÷6—F–öâç6WB‚ÓbÃ2ÂÓR“·66VæRæFB‡&–Ò“°¢òò7VVÆòFRFÆÆW ¢f"w&÷VæCÖæWrD…$TRäÖW6‚†æWrD…$TRä6—&6ÆTvVöÖWG'’ƒbÃC‚’ÆæWrD…$TRäÖW6…7FæF&DÖFW&–Â‡¶6öÆ÷#£ƒ##bÇ&÷Vv†æW73£ã“WÒ’“°¢w&÷VæBç&÷FF–öâçƒÒÔÖF‚å’ó#¶w&÷VæBç&V6V—fU6†F÷s×G'VS·66VæRæFB†w&÷VæB“°¢f"w&–CÖæWrD…$TRäw&–D†VÇW"ƒ#BÃC‚Ãƒ&33“CBÃƒ#3&33B“¶w&–Bç÷6—F–öâç“Óã·66VæRæFB†w&–B“°¢6$w&÷WÖæWrD…$TRäw&÷W‚“·66VæRæFB†6$w&÷W“°¢&6Tw&÷WÖ'V–ÆD6"‚“¶6$w&÷WæFB†&6Tw&÷W“°¢'V–ÆE–ç2‚“°¢òòVÆWfF÷"‡÷7FW2¢f"Æ–gCÖæWrD…$TRäw&÷W‚“¶Æ–gBææÖSÒ&Æ–gB#°¢f"÷7DÖCÖæWrD…$TRäÖW6…7FæF&DÖFW&–Â‡¶6öÆ÷#£†3–##rÇ&÷Vv†æW73£ãRÆÖWFÆæW73£ãGÒ“°¢²Ó"ãbÃ"ãeÒæf÷$V6‚†gVæ7F–öâ‡¢—·f"÷7CÖæWrD…$TRäÖW6‚†æWrD…$TRä&÷„vVöÖWG'’ƒã#"Ã"ãbÃã#"’Ç÷7DÖB“·÷7Bç÷6—F–öâç6WBƒÃã2Ç¢“·÷7Bæ67E6†F÷s×G'VS¶Æ–gBæFB‡÷7B“·Ò“°¢Æ–gBçf—6–&ÆSÖfÇ6S·66VæRæFB†Æ–gB“·66VæRçW6W$FFæÆ–gCÖÆ–gC°¢æ–ÖFR‚“°§Ğ¦gVæ7F–öâ'V–ÆD6"‚—°¢'DÖW6†W2æÆVæwFƒÓ°¢f"sÖæWrD…$TRäw&÷W‚“°¢f"–çCÖæWrD…$TRäÖW6…7FæF&DÖFW&–Â‡¶6öÆ÷#£ƒvCƒc†RÇ&÷Vv†æW73£ãC"ÆÖWFÆæW73£ã#WÒ“°¢f"–çDÆ÷sÖæWrD…$TRäÖW6…7FæF&DÖFW&–Â‡¶6öÆ÷#£ƒV#c3fÇ&÷Vv†æW73£ãRÆÖWFÆæW73£ã'Ò“°¢&öG”ÖG3Õ·–çBÇ–çDÆ÷uÓ°¢òò6–ÇVWFÆFW&ÂSƒrW‡G'W6–öæF†Æ&vò‚ÂÇFò’Âæ6†ò¢¢f"3ÖæWrD…$TRå6†R‚“°¢2æÖ÷fUFò‚Ó"ã"Ãã3B“·2æÆ–æUFòƒ"ã"Ãã3B“·2çVG&F–47W'fUFòƒ"ã‚Ãã3‚Ã"ãbÃãc"“·2çVG&F–47W'fUFòƒ"ãBÃã‚Ãã“RÃãƒb“°¢2æÆ–æUFòƒã"Ãã“R“·2æÆ–æUFòƒãS"Ãã3b“·2çVG&F–47W'fUFòƒãC"ÃãC"ÂÓãRÃãC"“·2æÆ–æUFò‚Óã"ÃãC"“°¢2çVG&F–47W'fUFò‚Óã‚ÃãBÂÓã“‚ÃãR“·2çVG&F–47W'fUFò‚Ó"ãÃã‚ÂÓ"ãbÃãSR“·2çVG&F–47W'fUFò‚Ó"ãBÃãBÂÓ"ã"Ãã3B“°¢f"&öG”vVóÖæWrD…$TRäW‡G'VFTvVöÖWG'’‡2Ç¶FWFƒ£ãRÆ&WfVÄVæ&ÆVC§G'VRÆ&WfVÅF†–6¶æW73£ã’Æ&WfVÅ6—¦S£ã‚Æ&WfVÅ6VvÖVçG3£2Ç7FW3£Ò“°¢f"&öG“ÖæWrD…$TRäÖW6‚†&öG”vVòÇ–çB“¶&öG’ç÷6—F–öâç£ÒÓãsS¶&öG’æ67E6†F÷s×G'VS¶&öG’ç&V6V—fU6†F÷s×G'VS¶ræFB†&öG’“°¢òò¬;66Æò–æfW&–÷ ¢f"6¶—'CÖæWrD…$TRäÖW6‚†æWrD…$TRä&÷„vVöÖWG'’ƒ2ãrÃã"Ããc"’Ç–çDÆ÷r“·6¶—'Bç÷6—F–öâç6WBƒÃã2Ã“·6¶—'Bæ67E6†F÷s×G'VS¶ræFB‡6¶—'B“°¢òò7&—7FÆW2ÆFW&ÆW0¢f"vÆ74ÖCÖæWrD…$TRäÖW6…‡—6–6ÄÖFW&–Â‡¶6öÆ÷#£ƒc2Ç&÷Vv†æW73£ã‚ÆÖWFÆæW73£ã"ÇG&ç7&VçC§G'VRÆ÷6—G“£ã“'Ò“°¢&öG”ÖG2çW6‚†vÆ74ÖB“°¢f"w3ÖæWrD…$TRå6†R‚“°¢w2æÖ÷fUFòƒãC"Ãã"“¶w2æÆ–æUFòƒãS"Ãã32“¶w2æÆ–æUFò‚ÓãÃã3R“¶w2æÆ–æUFò‚Óã‚Ãã3R“¶w2æÆ–æUFò‚Óãs"Ãã‚“¶w2æÆ–æUFò‚ÓãSRÃã"“¶w2æÆ–æUFò‚ÓãSRÃã"“¶w2æÆ–æUFò‚ÓãRÃã32“¶w2æÆ–æUFò‚ÓãC"Ãã"“¶w2æÆ–æUFòƒãRÃã"“¶w2æÆ–æUFòƒã‚Ãã32“¶w2æÆ–æUFòƒãBÃã"“¶w2æ6Æ÷6UF‚‚“°¢³ãƒCRÂÓãƒCUÒæf÷$V6‚†gVæ7F–öâ‡¢—·f"vÓÖæWrD…$TRäÖW6‚†æWrD…$TRå6†TvVöÖWG'’†w2’ÆvÆ74ÖB“¶vÒç÷6—F–öâç£×£¶–b‡£Ã–vÒç&÷FF–öâç“ÔÖF‚å“¶ræFB†vÒ“·Ò“°¢òò&'&—62’ÇVæWF¢f"6†–VÆCÖæWrD…$TRäÖW6‚†æWrD…$TRä&÷„vVöÖWG'’ƒãBÃãS"Ãã2’ÆvÆ74ÖB“·6†–VÆBç÷6—F–öâç6WBƒãSbÃã‚Ã“·6†–VÆBç&÷FF–öâç£ÒÓãc#¶ræFB‡6†–VÆB“°¢f"&V$sÖæWrD…$TRäÖW6‚†æWrD…$TRä&÷„vVöÖWG'’ƒãBÃãRÃã#‚’ÆvÆ74ÖB“·&V$rç÷6—F–öâç6WB‚ÓãƒRÃãbÃ“·&V$rç&÷FF–öâç£ÓãS¶ræFB‡&V$r“°¢òò&œ;öæW2²f&÷0¢f"F&³ÖæWrD…$TRäÖW6…7FæF&DÖFW&–Â‡¶6öÆ÷#£ƒCƒ"Ç&÷Vv†æW73£ãRÆÖWFÆæW73£ã7Ò“°¢²Óã#‚Ãã#…Òæf÷$V6‚†gVæ7F–öâ‡¢—·f"³ÖæWrD…$TRäÖW6‚†æWrD…$TRä&÷„vVöÖWG'’ƒãbÃã"Ãã3B’ÆF&²“¶²ç÷6—F–öâç6WBƒ"ãBÃãc"Ç¢“¶ræFB†²“·Ò“°¢f"Æ×ÖCÖæWrD…$TRäÖW6…7FæF&DÖFW&–Â‡¶6öÆ÷#£†C–Sfc"Ç&÷Vv†æW73£ãRÆÖWFÆæW73£ãbÆVÖ—76—fS£ƒ&6CS"ÆVÖ—76—fT–çFVç6—G“£ãWÒ“°¢²Óãc"Ããc%Òæf÷$V6‚†gVæ7F–öâ‡¢—·f"ÃÖæWrD…$TRäÖW6‚†æWrD…$TRä&÷„vVöÖWG'’ƒãrÃã2ÃãC"’ÆÆ×ÖB“¶Âç÷6—F–öâç6WBƒ"ã2Ããs"Ç¢“¶ræFB†Â“°¢f"CÖæWrD…$TRäÖW6‚†æWrD…$TRä&÷„vVöÖWG'’ƒãbÃãÃãB’ÆæWrD…$TRäÖW6…7FæF&DÖFW&–Â‡¶6öÆ÷#£ƒvCcÇ&÷Vv†æW73£ã2ÆVÖ—76—fS£ƒ6Cƒ2ÆVÖ—76—fT–çFVç6—G“£ãgÒ’“·Bç÷6—F–öâç6WB‚Ó"ãÃãƒ"Ç¢“¶ræFB‡B“·Ò“°¢òò6;2'F–7VÆFğ¢†ööE—f÷CÖæWrD…$TRäw&÷W‚“¶†ööE—f÷Bç÷6—F–öâç6WBƒãÃã“rÃ“°¢f"†ööCÖæWrD…$TRäÖW6‚†æWrD…$TRä&÷„vVöÖWG'’ƒã"ÃãCRÃãR’Ç–çB“¶†ööBç÷6—F–öâç6WBƒãRÃã"Ã“¶†ööBæ67E6†F÷s×G'VS¶†ööE—f÷BæFB††ööB“¶ræFB††ööE—f÷B“°¢&öG”ÖG2çW6‚‡–çB“°¢òòÓÓÓÓÒÖ÷F÷"†&¦òVÂ6;2’ÓÓÓÓĞ¢f"VæsÖæWrD…$TRäw&÷W‚“¶Værç÷6—F–öâç6WBƒã“RÃãS"Ã“¶ræFB†Vær“°¢f"&Æö6´ÖCÖæWrD…$TRäÖW6…7FæF&DÖFW&–Â‡¶6öÆ÷#£ƒ&333bÇ&÷Vv†æW73£ãCRÆÖWFÆæW73£ãwÒ“°¢f"ÇTÖCÖæWrD…$TRäÖW6…7FæF&DÖFW&–Â‡¶6öÆ÷#£ƒ–&‚Ç&÷Vv†æW73£ã2ÆÖWFÆæW73£ãƒWÒ“°¢f"&Æö6³ÖæWrD…$TRäÖW6‚†æWrD…$TRä&÷„vVöÖWG'’ƒã“RÃã3BÃãcb’Æ&Æö6´ÖB“¶&Æö6²ç÷6—F–öâç“Óã¶&Æö6²æ67E6†F÷s×G'VS¶VæræFB†&Æö6²“°¢f"6÷fW#ÖæWrD…$TRäÖW6‚†æWrD…$TRä&÷„vVöÖWG'’ƒãƒRÃãÃãR’ÆæWrD…$TRäÖW6…7FæF&DÖFW&–Â‡¶6öÆ÷#£ƒ“C#Ç&÷Vv†æW73£ã3RÆÖWFÆæW73£ã7Ò’“¶6÷fW"ç÷6—F–öâç“Óã33¶6÷fW"çW6W$FFç'D–CÒ'F#¶VæræFB†6÷fW"“·'DÖW6†W2çW6‚†6÷fW"“°¢f÷"‡f"“Ó¶“ÃC¶’²²—·f"7G&—SÖæWrD…$TRäÖW6‚†æWrD…$TRä&÷„vVöÖWG'’ƒã‚Ãã"ÃãR’ÆÇTÖB“·7G&—Rç÷6—F–öâç6WBƒÃã3’ÂÓãR¶’£ã“¶VæræFB‡7G&—R“·Ğ¢f"fæ÷3ÖæWrD…$TRäÖW6‚†æWrD…$TRä7–Æ–æFW$vVöÖWG'’ƒã’Ãã’ÃãrÃ#’ÆÇTÖB“·fæ÷2ç&÷FF–öâç£ÔÖF‚å’ó#·fæ÷2ç÷6—F–öâç6WBƒãS2Ãã2ÃãB“·fæ÷2çW6W$FFç'D–CÒ'fæ÷2#¶VæræFB‡fæ÷2“·'DÖW6†W2çW6‚‡fæ÷2“°¢f"6W'fóÖæWrD…$TRäÖW6‚†æWrD…$TRä7–Æ–æFW$vVöÖWG'’ƒãSRÃãSRÃã"ÃB’Æ&Æö6´ÖB“·6W'fòç&÷FF–öâçƒÔÖF‚å’ó#·6W'fòç÷6—F–öâç6WBƒãRÃãC"ÂÓã“·6W'fòçW6W$FFç'D–CÒ'fÇfWG&öæ–2#¶VæræFB‡6W'fò“·'DÖW6†W2çW6‚‡6W'fò“°¢f"—&&÷ƒÖæWrD…$TRäÖW6‚†æWrD…$TRä&÷„vVöÖWG'’ƒãSRÃã"Ãã3B’ÆF&²“¶—&&÷‚ç÷6—F–öâç6WB‚ÓãRÃã2ÃãS"“¶—&&÷‚çW6W$FFç'D–CÒ&6¦#¶VæræFB†—&&÷‚“·'DÖW6†W2çW6‚†—&&÷‚“°¢f"F†W&ÖóÖæWrD…$TRäÖW6‚†æWrD…$TRå7†W&TvVöÖWG'’ƒãbÃBÃ"’ÆÇTÖB“·F†W&Öòç÷6—F–öâç6WBƒãSRÃã"ÂÓã#R“·F†W&ÖòçW6W$FFç'D–CÒ'FW&Ö÷7FFò#¶VæræFB‡F†W&Öò“·'DÖW6†W2çW6‚‡F†W&Öò“°¢f"f3ÖæWrD…$TRäÖW6‚†æWrD…$TRä7–Æ–æFW$vVöÖWG'’ƒã‚Ãã‚ÃãbÃb’Æ&Æö6´ÖB“·f2ç&÷FF–öâç£ÔÖF‚å’ó#·f2ç÷6—F–öâç6WB‚ÓãS"Ãã2Ãã"“·f2çW6W$FFç'D–CÒ&&öÖ&×f6–ò#¶VæræFB‡f2“·'DÖW6†W2çW6‚‡f2“°¢f"'&–FÖæWrD…$TRäÖW6‚†æWrD…$TRä&÷„vVöÖWG'’ƒãbÃã"Ããb’ÆF&²“¶'&–Fç÷6—F–öâç6WB‚ÓãS"Ãã#‚ÂÓã#"“¶'&–FçW6W$FFç'D–CÒ&'&–F#¶VæræFB†'&–F“·'DÖW6†W2çW6‚†'&–F“°¢òò&F–F÷"g&öçFÀ¢f"&CÖæWrD…$TRäÖW6‚†æWrD…$TRä&÷„vVöÖWG'’ƒãrÃãC"ÃãR’ÆÇTÖB“·&Bç÷6—F–öâç6WBƒ"ã"ÃãbÃ“·&BçW6W$FFç'D–CÒ'&F–F÷"#¶ræFB‡&B“·'DÖW6†W2çW6‚‡&B“°¢òòW66R÷"Æ÷2&¦÷0¢f"7W'fSÖæWrD…$TRä6F×VÆÅ&öÔ7W'fS2…¶æWrD…$TRåfV7F÷#2ƒãbÃãbÃã#R’ÆæWrD…$TRåfV7F÷#2ƒÃã2Ãã2’ÆæWrD…$TRåfV7F÷#2‚Óã"Ãã2Ãã2’ÆæWrD…$TRåfV7F÷#2‚Ó"ãÃã"Ãã2•Ò“°¢f"W†ƒÖæWrD…$TRäÖW6‚†æWrD…$TRåGV&TvVöÖWG'’†7W'fRÃ#BÃãCRÃ’ÆÇTÖB“¶ræFB†W†‚“°¢òò'VVF2²g&Væ÷2²7W7Vç6œ;6à¢f"F—&TÖCÖæWrD…$TRäÖW6…7FæF&DÖFW&–Â‡¶6öÆ÷#£ƒ3CRÇ&÷Vv†æW73£ã“'Ò“°¢f"‡V$ÖCÖæWrD…$TRäÖW6…7FæF&DÖFW&–Â‡¶6öÆ÷#£†#–33bÇ&÷Vv†æW73£ã#RÆÖWFÆæW73£ã—Ò“°¢µ³ã3‚ÃãƒeÒÅ³ã3‚ÂÓãƒeÒÅ²Óã3‚ÃãƒeÒÅ²Óã3‚ÂÓãƒeÕÒæf÷$V6‚†gVæ7F–öâ‡wÆ–G‚—°¢f"v†VVÃÖæWrD…$TRäw&÷W‚“·v†VVÂç÷6—F–öâç6WB‡w³ÒÃã3BÇw³Ò“°¢f"F—&SÖæWrD…$TRäÖW6‚†æWrD…$TRä7–Æ–æFW$vVöÖWG'’ƒã3BÃã3BÃã#2Ã#‚’ÇF—&TÖB“·F—&Rç&÷FF–öâçƒÔÖF‚å’ó#·F—&Ræ67E6†F÷s×G'VS·v†VVÂæFB‡F—&R“°¢f"‡V#ÖæWrD…$TRäÖW6‚†æWrD…$TRä7–Æ–æFW$vVöÖWG'’ƒã’Ãã’Ãã#BÃ#’Æ‡V$ÖB“¶‡V"ç&÷FF–öâçƒÔÖF‚å’ó#·v†VVÂæFB†‡V"“°¢f÷"‡f"³#Ó¶³#ÃS¶³"²²—·f"7³ÖæWrD…$TRäÖW6‚†æWrD…$TRä&÷„vVöÖWG'’ƒã#bÃãRÃã#CR’Æ‡V$ÖB“·7²ç&÷FF–öâç£Ö³"¤ÖF‚å’£"óS·v†VVÂæFB‡7²“·Ğ¢ræFB‡v†VVÂ“°¢–b†–GƒÓÓÓ—·f"F—63ÖæWrD…$TRäÖW6‚†æWrD…$TRä7–Æ–æFW$vVöÖWG'’ƒãRÃãRÃã2Ã#B’ÆæWrD…$TRäÖW6…7FæF&DÖFW&–Â‡¶6öÆ÷#£†CFC–FBÇ&÷Vv†æW73£ã"ÆÖWFÆæW73£ã“WÒ’“¶F—62ç&÷FF–öâçƒÔÖF‚å’ó#¶F—62ç÷6—F–öâç6WBƒã3‚Ãã3BÃã“’“¶F—62çW6W$FFç'D–CÒ&F—66ò#¶ræFB†F—62“·'DÖW6†W2çW6‚†F—62“°¢f"7G'WCÖæWrD…$TRäÖW6‚†æWrD…$TRä7–Æ–æFW$vVöÖWG'’ƒã3RÃã3RÃãSRÃ’ÆæWrD…$TRäÖW6…7FæF&DÖFW&–Â‡¶6öÆ÷#£ƒ†“#“‚Ç&÷Vv†æW73£ã2ÆÖWFÆæW73£ãƒWÒ’“·7G'WBç÷6—F–öâç6WBƒã2Ããc"Ããƒ"“·7G'WBç&÷FF–öâçƒÓã#S·7G'WBçW6W$FFç'D–CÒ&Ö÷'F–wVF÷"#¶ræFB‡7G'WB“·'DÖW6†W2çW6‚‡7G'WB“·Ğ¢Ò“°¢&WGW&âs°§Ğ¦gVæ7F–öâ'V–ÆE–ç2‚—°¢–äÖW6†W2æf÷$V6‚†gVæ7F–öâ‡—¶6$w&÷Wç&VÖ÷fR‡æw'“·Ò“·–äÖW6†W3ÕµÓ°¢%E2æf÷$V6‚†gVæ7F–öâ‡—°¢f"w'ÖæWrD…$TRäw&÷W‚“¶w'ç÷6—F–öâç6WB‡ç–å³ÒÇç–å³ÒÇç–å³%Ò“°¢f"7ƒÖæWrD…$TRäÖW6‚†æWrD…$TRå7†W&TvVöÖWG'’ƒã3‚ÃBÃ"’ÆæWrD…$TRäÖW6…7FæF&DÖFW&–Â‡¶6öÆ÷#£ƒ3c–CBÆVÖ—76—fS£ƒ3c–CBÆVÖ—76—fT–çFVç6—G“£ãrÇ&÷Vv†æW73£ã7Ò’“°¢7‚çW6W$FFç'D–C×æ–C¶w'æFB‡7‚“°¢f"7#ÖÖ¶TÆ&VÅ7&—FR‡æâ“·7"ç÷6—F–öâç“ÓãC¶w'æFB‡7"“°¢6$w&÷WæFB†w'“·–äÖW6†W2çW6‚‡¶–C§æ–BÆw'¦w'Ç7ƒ§7‡Ò“°¢Ò“°§Ğ¦fö7W5–ãÖgVæ7F–öâ†–B—°¢f"&V3ÖçVÆÃ·–äÖW6†W2æf÷$V6‚†gVæ7F–öâ‡—¶–b‡æ–CÓÓÖ–B—&V3×·Ò“°¢–äÖW6†W2æf÷$V6‚†gVæ7F–öâ‡—·ç7‚æÖFW&–ÂæVÖ—76—fT–çFVç6—G“Ò‡æ–CÓÓÖ–B“ó"ã#£ãs·ç7‚ç66ÆRç6WE66Æ"‡æ–CÓÓÖ–CóãS£“·Ò“°¢–b‡&V2bf6öçG&öÇ2—·f"c×&V2æw'ç÷6—F–öã¶6öçG&öÇ2çF&vWBç6WB‡bç‚£ãbÇbç’Çbç¢£ãb“·Ğ§Ó°¢ò¢f—7F2¢ğ§f"f–Ww3×·W'7¥³RãBÃ"ãRÃRãeÒÆg&öçC¥³bãBÃãÃÒÇ6–FS¥³ÃãÃbãeÒÆVæv–æS¥³2ãÃ"ã’Ã"ãÒÇVæFW#¥³2ãbÃãRÃ2ã…×Ó°¦Fö7VÖVçBçVW'•6VÆV7F÷$ÆÂ‚u¶FF×f–WuÒr’æf÷$V6‚†gVæ7F–öâ†"—¶"æFDWfVçDÆ—7FVæW"‚v6Æ–6²rÆgVæ7F–öâ‚—°¢f"c×f–Ww5¶"ævWDGG&–'WFR‚vFF×f–Wrr•Ó¶–b‚b—&WGW&ã°¢6ÖW&ç÷6—F–öâç6WB‡e³ÒÇe³ÒÇe³%Ò“°¢–b†"ævWDGG&–'WFR‚vFF×f–Wrr“ÓÓÒvVæv–æRr—·6WD†ööB‡G'VR“¶6öçG&öÇ2çF&vWBç6WBƒãÃã‚Ã“·Ğ¢VÇ6R–b†"ævWDGG&–'WFR‚vFF×f–Wrr“ÓÓÒwVæFW"r—·6WDÆ–gB‡G'VR“¶6öçG&öÇ2çF&vWBç6WBƒÃãRÃ“·Ğ¢VÇ6R6öçG&öÇ2çF&vWBç6WBƒÃãcRÃ“°§Ò“·Ò“°§f"†ööD÷VãÖfÇ6RÆvÆ$†ööDæöFW3ÕµÒÆvÆ$ÖG3ÕµÓ°§f"&VÄÖöFVÃÖfÇ6RÆ†ööDæöFSÖçVÆÃ°§f"ÖöFVÄæ÷FTVÃÖFö7VÖVçBævWDVÆVÖVçD'”–B‚vÖöFVÄæ÷FRr“°§f"õ$”uôäõDSÖÖöFVÄæ÷FTVÃöÖöFVÄæ÷FTVÂæ–ææW$…DÔÃ¢"#°§f"$TÅôäõDSÒsÇ7G&öæsäÆ6æ6RFVÂf—6÷"4C£Â÷7G&öæsâVÂtÄ"F—7öæ–&ÆRW2Væ6'&ö6W,:ÖÄ4’FVÂÖöBFR&VÔär’6RW66öÆò&÷&–VçF6œ;6âf—7VÂâÆ÷2–ç26öâ&÷†–ÖF÷3²æò×VW7G&âVÂFW7–V6RÂÆ2–W¦2–çFW&æ2æ’Væ÷6–6œ;6â6VwW&&ÖWFW"ÆÖæòâVæw\:Öf—7VÂFR&W&6œ;6âæV6W6—F4BöF–w&Ö26÷'&V7F÷2&VÂ&RÔÄ4’’6÷2FRFÆÆW"VæÆ¦F÷2gVVçFRâ6’VÂÖöFVÆòæò6&vÂVÂW7VVÖ&÷f—6–öæÂF×ö6ò&W&W6VçF–W¦2&VÆW2âs°¢ò¢VâVÂÖöFVÆò&VÂVÂÖ÷F÷"fÜ:2FVÆçFFò’6ö×7FòVRVâVÂW7VVÖ ¢Æ'&–F’Æ&öÖ&FRf<:Öò‡G&6W&FR7VÆF’6R&V6öÆö6â6ö'&RVÂ&Æ÷VRâ¢ğ§f"$TÅõ”åõƒ×²&'&–F#£ãRÂ&&öÖ&×f6–ò#£ãWÓ°¦gVæ7F–öâÆ–÷WE–ç2‚—°¢–äÖW6†W2æf÷$V6‚†gVæ7F–öâ‡Æ’—°¢f"–ãÕ%E5¶•Òç–âÂƒ×–å³Ó°¢–b‡&VÄÖöFVÂbe$TÅõ”åõ…·æ–EÒÓ×VæFVf–æVB—ƒÕ$TÅõ”åõ…·æ–EÓ°¢æw'ç÷6—F–öâç6WB‡‚Ç–å³ÒÇ&VÄÖöFVÃò×–å³%Ó§–å³%Ò“°¢Ò“°§Ğ¦gVæ7F–öâ6WD†ööB†÷Vâ—°¢òò6öâVâævÆ"&VÂ6&vFó¢6Rö7VÇFâÆ÷2æöF÷27W–òæöÖ'&R6V6;2ö†ööBö&öææWBà¢–b‡66VæRbg66VæRçW6W$FFævÆ"—°¢–b‚vÆ$†ööDæöFW2æÆVæwF‚—·7FGW4VÂçFW‡D6öçFVçCÒ$W7FRævÆ"æòG&R6;26W&&ÆR÷"æöÖ'&R††ööBò&öææWBò6;2“¢W6&–÷2‚&fW"VÂfæòÖ÷F÷"â#·&WGW&ã·Ğ¢†ööD÷VãÖ÷Vã¶vÆ$†ööDæöFW2æf÷$V6‚†gVæ7F–öâ†â—¶âçf—6–&ÆSÒ÷Vã·Ò“°¢Fö7VÖVçBævWDVÆVÖVçD'”–B‚v†ööD'Fâr’ç6WDGG&–'WFR‚v&–×&W76VBrÆ÷Vãò'G'VR#¢&fÇ6R"“°¢Fö7VÖVçBævWDVÆVÖVçD'”–B‚v†ööD'Fâr’çFW‡D6öçFVçCÖ÷Vãò$Ö÷7G&"6;2#¢$ö7VÇF"6;2#°¢7FGW4VÂçFW‡D6öçFVçCÖ÷Vãò$6;2FVÂævÆ"ö7VÇFó¢fæòÖ÷F÷"Æf—7Fâ#¢$6;2FVÂævÆ"f—6–&ÆRâ#°¢&WGW&ã°¢Ğ¢†ööD÷VãÖ÷Vã¶Fö7VÖVçBævWDVÆVÖVçD'”–B‚v†ööD'Fâr’ç6WDGG&–'WFR‚v&–×&W76VBrÆ÷Vãò'G'VR#¢&fÇ6R"“¶Fö7VÖVçBævWDVÆVÖVçD'”–B‚v†ööD'Fâr’çFW‡D6öçFVçCÖ÷Vãò$6W'&"6;2#¢$'&—"6;2#°§Ğ¦Fö7VÖVçBævWDVÆVÖVçD'”–B‚v†ööD'Fâr’æFDWfVçDÆ—7FVæW"‚v6Æ–6²rÆgVæ7F–öâ‚—·6WD†ööB‚†ööD÷Vâ“·Ò“°¦gVæ7F–öâ6WDÆ–gB†öâ—¶Æ–gDöãÖöã¶Fö7VÖVçBævWDVÆVÖVçD'”–B‚vÆ–gD'Fâr’ç6WDGG&–'WFR‚v&–×&W76VBrÆöãò'G'VR#¢&fÇ6R"“¶–b‡66VæRbg66VæRçW6W$FFæÆ–gB—66VæRçW6W$FFæÆ–gBçf—6–&ÆSÖöã·Ğ¦Fö7VÖVçBævWDVÆVÖVçD'”–B‚vÆ–gD'Fâr’æFDWfVçDÆ—7FVæW"‚v6Æ–6²rÆgVæ7F–öâ‚—·6WDÆ–gB‚Æ–gDöâ“·Ò“°§f"‡&“ÖfÇ6S°¦Fö7VÖVçBævWDVÆVÖVçD'”–B‚w‡&”'Fâr’æFDWfVçDÆ—7FVæW"‚v6Æ–6²rÆgVæ7F–öâ‚—°¢‡&“Ò‡&“·F†—2ç6WDGG&–'WFR‚v&–×&W76VBrÇ‡&“ò'G'VR#¢&fÇ6R"“°¢&öG”ÖG2æf÷$V6‚†gVæ7F–öâ†Ò—¶ÒçG&ç7&VçC×‡&“¶Òæ÷6—G“×‡&“óã##£ã“#¶ÒæFWF…w&—FSÒ‡&“·Ò“°¢vÆ$ÖG2æf÷$V6‚†gVæ7F–öâ†Ò—¶ÒçG&ç7&VçC×‡&“¶Òæ÷6—G“×‡&“óã##£¶ÒæFWF…w&—FSÒ‡&“·Ò“°§Ò“°¦Fö7VÖVçBævWDVÆVÖVçD'”–B‚w&÷D'Fâr’æFDWfVçDÆ—7FVæW"‚v6Æ–6²rÆgVæ7F–öâ‚—°¢–b‚6öçG&öÇ2—&WGW&ã¶6öçG&öÇ2æWFõ&÷FFSÒ6öçG&öÇ2æWFõ&÷FFS¶6öçG&öÇ2æWFõ&÷FFU7VVCÓã°¢F†—2ç6WDGG&–'WFR‚v&–×&W76VBrÆ6öçG&öÇ2æWFõ&÷FFSò'G'VR#¢&fÇ6R"“°§Ò“°¢ò¢t4B(	B6öÆò7VæFòæò6RW7L:W67&–&–VæFòVâVâ6×ò¢ğ¦gVæ7F–öâG—–æuF&vWB†R—·f"CÖRçF&vWC·&WGW&âBbb‡BçFtæÖSÓÓÒ$”åUB'ÇÇBçFtæÖSÓÓÒ%4TÄT5B'ÇÇBçFtæÖSÓÓÒ%DU…D$T'ÇÇBæ—46öçFVçDVF—F&ÆR“·Ğ§v–æF÷ræFDWfVçDÆ—7FVæW"‚v¶W–F÷vârÆgVæ7F–öâ†R—¶–b‡G—–æuF&vWB†R—ÇÆRæÖWF¶W—ÇÆRæ7G&Ä¶W—ÇÆRæÇD¶W’—¶¶W—4F÷vã×·Ó·&WGW&ã·Ö¶W—4F÷vå¶Ræ¶W’çFôÆ÷vW$66R‚•Ó×G'VS·Ò“°§v–æF÷ræFDWfVçDÆ—7FVæW"‚v¶W—WrÆgVæ7F–öâ†R—¶¶W—4F÷vå¶Ræ¶W’çFôÆ÷vW$66R‚•ÓÖfÇ6S·Ò“°§v–æF÷ræFDWfVçDÆ—7FVæW"‚v&ÇW"rÆgVæ7F–öâ‚—¶¶W—4F÷vã×·Ó·Ò“°¢ò¢&–67B6Æ–2òF÷VR¢ğ§f"&“ÖæWrD…$TRå&–67FW"‚’ÇG#ÖæWrD…$TRåfV7F÷#"‚’ÆF÷vå÷3ÖçVÆÃ°¦gVæ7F–öâöåF†7‚Æ7’—°¢f"#×&VæFW&W"æFöÔVÆVÖVçBævWD&÷VæF–æt6Æ–VçE&V7B‚“°¢G"çƒÒ‚†7‚×"æÆVgB’÷"çv–GF‚’£"Ó·G"ç“ÒÒ‚†7’×"çF÷’÷"æ†V–v‡B’£"³°¢&’ç6WDg&öÔ6ÖW&‡G"Æ6ÖW&“°¢f"F&vWG3ÕµÓ·–äÖW6†W2æf÷$V6‚†gVæ7F–öâ‡—·F&vWG2çW6‚‡ç7‚“·Ò“·'DÖW6†W2æf÷$V6‚†gVæ7F–öâ†Ò—·F&vWG2çW6‚†Ò“·Ò“°¢f"†—G3×&’æ–çFW'6V7Dö&¦V7G2‡F&vWG2ÆfÇ6R“°¢–b††—G2æÆVæwF‚bf†—G5³Òæö&¦V7BçW6W$FFç'D–B—·6VÆV7E'B††—G5³Òæö&¦V7BçW6W$FFç'D–BÇG'VR“·7FGW4VÂçFW‡D6öçFVçCÒ%–W¦¢"·'D'”–B††—G5³Òæö&¦V7BçW6W$FFç'D–B’ææöÖ'&S·Ğ§Ğ§7FvRæFDWfVçDÆ—7FVæW"‚wö–çFW&F÷vârÆgVæ7F–öâ†R—¶F÷vå÷3Õ¶Ræ6Æ–VçE‚ÆRæ6Æ–VçE•Ó·Ò“°§7FvRæFDWfVçDÆ—7FVæW"‚wö–çFW'WrÆgVæ7F–öâ†R—¶–b†F÷vå÷2bdÖF‚æ‡—÷B†Ræ6Æ–VçE‚ÖF÷vå÷5³ÒÆRæ6Æ–VçE’ÖF÷vå÷5³Ò“Ãb–öåF†Ræ6Æ–VçE‚ÆRæ6Æ–VçE’“¶F÷vå÷3ÖçVÆÃ·Ò“°¦gVæ7F–öâÆöEv—F„G&6ò‡W&ÂÂöäÆöBÂöäW'&÷"—°¢f"–ç7Fæ6RÒ7&VFTÖöFVÄÆöFW"‚“°¢–ç7Fæ6RæÆöFW"æÆöB‡W&ÂÂgVæ7F–öâ†vÇFb—°¢–ç7Fæ6RæG&6ôÆöFW"æF—7÷6R‚“°¢öäÆöB†vÇFb“°¢ÒÂVæFVf–æVBÂgVæ7F–öâ†W'&÷"—°¢–ç7Fæ6RæG&6ôÆöFW"æF—7÷6R‚“°¢–b†öäW'&÷"’öäW'&÷"†W'&÷"“°¢Ò“°§Ğ¢ò¢ÓÓÓÓÓÓÓÓÓÓÓÒtÄ"+r–ç7FÆ6œ;6âFVÂÖöFVÆò&VÂÓÓÓÓÓÓÓÓÓÓÓÒ¢ğ¦gVæ7F–öâ–ç7FÆÄtÅDb†vÇFbÆÆ&VÂ—°¢–b†&6Tw&÷W—¶6$w&÷Wç&VÖ÷fR†&6Tw&÷W“¶&6Tw&÷WÖçVÆÃ¶†ööE—f÷CÖçVÆÃ·'DÖW6†W2æÆVæwFƒÓ·Ğ¢–b‡66VæRçW6W$FFævÆ"–6$w&÷Wç&VÖ÷fR‡66VæRçW6W$FFævÆ"“°¢f"ÓÖvÇFbç66VæS°¢òòVÂÖöBG&RVÂg&VçFRFVÂ6ö6†RVâµ£²VÂf—6÷"’Æ÷2–ç2G&&¦â6öâVÂg&VçFRVâµ‚à¢Òç&÷FF–öâç“ÔÖF‚å’ó#°¢ÒçWFFTÖG&—…v÷&ÆB‡G'VR“°¢f"&÷ƒÖæWrD…$TRä&÷ƒ2‚’ç6WDg&öÔö&¦V7B†Ò“·f"6—¦SÖ&÷‚ævWE6—¦R†æWrD…$TRåfV7F÷#2‚’“·f"6VçFW#Ö&÷‚ævWD6VçFW"†æWrD…$TRåfV7F÷#2‚’“°¢f"66ÆSÓBãC"ôÖF‚æÖ‚‡6—¦Rç‚Ç6—¦Rç¢“¶Òç66ÆRç6WE66Æ"‡66ÆR“°¢Òç÷6—F–öâç6WB‚Ö6VçFW"ç‚§66ÆRÂÖ&÷‚æÖ–âç’§66ÆRÂÖ6VçFW"ç¢§66ÆR“°¢vÆ$†ööDæöFW3ÕµÓ¶vÆ$ÖG3ÕµÓ¶†ööDæöFSÖçVÆÃ°¢ÒçG&fW'6R†gVæ7F–öâ†ò—°¢–b†òææÖSÓÓÒ'6Sƒuö†ööB"–†ööDæöFSÖó°¢–b‚ö†ööGÆ&öææWGÆ6÷Æ6;7ÆVæv–æUö6÷fW"ö’çFW7B†òææÖWÇÂ""’bfvÆ$†ööDæöFW2æ–æFW„öb†ò“Ã–vÆ$†ööDæöFW2çW6‚†ò“°¢–b†òæ—4ÖW6‚—¶òæ67E6†F÷s×G'VS¶–b†òæÖFW&–ÂbfvÆ$ÖG2æ–æFW„öb†òæÖFW&–Â“Ã–vÆ$ÖG2çW6‚†òæÖFW&–Â“·Ğ¢Ò“°¢–b††ööDæöFRbfvÆ$†ööDæöFW2æ–æFW„öb††ööDæöFR“Ã–vÆ$†ööDæöFW2çVç6†–gB††ööDæöFR“°¢6$w&÷WæFB†Ò“·66VæRçW6W$FFævÆ#ÖÓ¶†ööD÷VãÖfÇ6S·&VÄÖöFVÃ×G'VS°¢Æ–÷WE–ç2‚“°¢f"†#ÖFö7VÖVçBævWDVÆVÖVçD'”–B‚v†ööD'Fâr“¶†"çFW‡D6öçFVçCÖvÆ$†ööDæöFW2æÆVæwFƒò$ö7VÇF"6;2#¢$'&—"6;2#¶†"ç6WDGG&–'WFR‚v&–×&W76VBrÂ&fÇ6R"“°¢f"#ÖFö7VÖVçBævWDVÆVÖVçD'”–B‚w&÷d&ææW"r“¶–b‡"—"ç7G–ÆRæF—7Æ“Ò&æöæR#°¢–b†ÖöFVÄæ÷FTVÂ–ÖöFVÄæ÷FTVÂæ–ææW$…DÔÃÕ$TÅôäõDS°¢7FGW4VÂçFW‡D6öçFVçCÒ$6'&ö6W,:Öf—7VÂ6&vF¢"¶Æ&VÂ²"+rW66ÆBÃC"Ò+r–ç2&÷†–ÖF÷2"²††ööDæöFSò"+r6;26Sƒuö†ööB6W&&ÆR6öâVÂ&÷L;6â#¢†vÆ$†ööDæöFW2æÆVæwFƒò"+r6;26W&&ÆRFWFV7FFò#¢"+r6;2æò6W&&ÆR÷"æöÖ'&S¢W6&–÷2‚"’“°§Ğ¢ò¢tÄ"G&rbG&÷²f–ÆR¢ğ¦gVæ7F–öâÆöDtÄ"†f–ÆR—°¢–b‚f–ÆR—&WGW&ã°¢7FGW4VÂçFW‡D6öçFVçCÒ$6&væFò"¶f–ÆRææÖR².(
+b#°¢f"W&ÃÕU$Âæ7&VFTö&¦V7EU$Â†f–ÆR“°¢ÆöEv—F„G&6ò‡W&ÂÆgVæ7F–öâ†vÇFb—°¢U$Âç&Wfö¶Tö&¦V7EU$Â‡W&Â“°¢–ç7FÆÄtÅDb†vÇFbÆf–ÆRææÖR“°¢ÒÆgVæ7F–öâ†W'"—°¢U$Âç&Wfö¶Tö&¦V7EU$Â‡W&Â“°¢7FGW4VÂçFW‡D6öçFVçCÒ$æò6RVFò6&v"VÂævÆ#¢"²†W'"bfW'"æÖW76vSöW'"æÖW76vS¢&&6†—fòæòl:Æ–Fò"“°¢Ò“°§Ğ¦Fö7VÖVçBævWDVÆVÖVçD'”–B‚vvÆ$f–ÆRr’æFDWfVçDÆ—7FVæW"‚v6†ævRrÆgVæ7F–öâ‚—¶ÆöDtÄ"‡F†—2æf–ÆW5³Ò“·Ò“°¥²vG&v÷fW"rÂvG&vÆVfRrÂvG&÷uÒæf÷$V6‚†gVæ7F–öâ†Wb—·7FvRæFDWfVçDÆ—7FVæW"†WbÆgVæ7F–öâ†R—¶Rç&WfVçDFVfVÇB‚“·7FvRæ6Æ74Æ—7BçFövvÆR‚vG&v÷fW"rÆWcÓÓÒvG&v÷fW"r“¶–b†WcÓÓÒvG&÷rbfRæFFG&ç6fW"æf–ÆW2æÆVæwF‚–ÆöDtÄ"†RæFFG&ç6fW"æf–ÆW5³Ò“·Ò“·Ò“°¢ò¢ÖöFVÆò&VÂ–æ6ÇV–FòVâVÂ&÷–V7Fó¢6R6&v6öÆòÂ'&—"VÂf—6÷"à¢6’fÆÆÂ6RVVFVÂW7VVÖ&÷f—6–öæÂ’6Rf—6FVÂW'&÷"â¢ğ¦gVæ7F–öâÆöD'VæFÆVDÖöFVÂ‚—°¢7FGW4VÂçFW‡D6öçFVçCÒ$6&væFò6'&ö6W,:Öf—7VÂÄ4’†&×rÖSƒrævÆ"(
+b#°¢ÆöEv—F„G&6ò†'VæFÆVDÖöFVÅW&ÂÆgVæ7F–öâ†vÇFb—°¢–ç7FÆÄtÅDb†vÇFbÂ&&×rÖSƒrævÆ""“°¢ÒÆgVæ7F–öâ†W'"—°¢&VÄÖöFVÃÖfÇ6S°¢Æ–÷WE–ç2‚“°¢7FGW4VÂçFW‡D6öçFVçCÒ$æò6RVFò6&v"Æ6'&ö6W,:Öf—7VÂ+rW7VVÖ&÷f—6–öæÂ+r–ç27F—f÷2#°¢W'$&÷‚ç7G–ÆRæF—7Æ“Ò&&Æö6²#°¢W'$&÷‚çFW‡D6öçFVçCÒ$W'&÷"Â6&v"VÂÖöFVÆòf—7VÃ¢"²†W'"bfW'"æÖW76vSöW'"æÖW76vS¢&&6†—fòæòl:Æ–Fò"’²"â6R×VW7G&VÂW7VVÖ&÷f—6–öæÂâ#°¢Ò“°§Ğ¦Fö7VÖVçBævWDVÆVÖVçD'”–B‚w&W6WDÖöFVÂr’æFDWfVçDÆ—7FVæW"‚v6Æ–6²rÆgVæ7F–öâ‚—°¢–b‡66VæRçW6W$FFævÆ"—¶6$w&÷Wç&VÖ÷fR‡66VæRçW6W$FFævÆ"“·66VæRçW6W$FFævÆ#ÖçVÆÃ¶vÆ$†ööDæöFW3ÕµÓ¶vÆ$ÖG3ÕµÓ¶†ööDæöFSÖçVÆÃ·Ğ¢–b‚&6Tw&÷W—¶&6Tw&÷WÖ'V–ÆD6"‚“¶6$w&÷WæFB†&6Tw&÷W“·Ğ¢&VÄÖöFVÃÖfÇ6S¶Æ–÷WE–ç2‚“°¢f"##ÖFö7VÖVçBævWDVÆVÖVçD'”–B‚w&÷d&ææW"r“¶–b‡#"—#"ç7G–ÆRæF—7Æ“Ò"#°¢–b†ÖöFVÄæ÷FTVÂ–ÖöFVÄæ÷FTVÂæ–ææW$…DÔÃÔõ$”uôäõDS°¢†ööD÷VãÖfÇ6S·f"†##ÖFö7VÖVçBævWDVÆVÖVçD'”–B‚v†ööD'Fâr“¶†#"çFW‡D6öçFVçCÒ$'&—"6;2#¶†#"ç6WDGG&–'WFR‚v&–×&W76VBrÂ&fÇ6R"“°¢7FGW4VÂçFW‡D6öçFVçCÒ$W7VVÖ&÷f—6–öæÂ†æò&VÂ’+r–ç27F—f÷2#°§Ò“°¦gVæ7F–öâæ–ÖFR‚—°¢&WVW7Dæ–ÖF–öäg&ÖR†æ–ÖFR“°¢G'—°¢f"F&vWE“ÖÆ–gDöãóãƒS£¶6$Æ–gE’³Ò‡F&vWE’Ö6$Æ–gE’’£ãc¶6$w&÷Wç÷6—F–öâç“Ö6$Æ–gE“°¢–b††ööE—f÷B—·f"…F&vWCÖ†ööD÷Vãóã“ƒ£¶†ööE—f÷Bç&÷FF–öâç¢³Ò†…F&vWBÖ†ööE—f÷Bç&÷FF–öâç¢’£ã#·Ğ¢òòt4B×VWfRfö6ò’<:Ö&Æ ¢f"7ÓãCRÆgvCÖæWrD…$TRåfV7F÷#2‚“¶6ÖW&ævWEv÷&ÆDF—&V7F–öâ†gvB“¶gvBç“Ó¶gvBææ÷&ÖÆ—¦R‚“°¢f"&–v‡CÖæWrD…$TRåfV7F÷#2‚’æ7&÷75fV7F÷'2†gvBÆæWrD…$TRåfV7F÷#2ƒÃÃ’’ææVvFR‚“°¢f"×cÖæWrD…$TRåfV7F÷#2‚“°¢–b†¶W—4F÷vå²wruÒ–×bæFB†gvB“¶–b†¶W—4F÷vå²w2uÒ–×bç7V"†gvB“¶–b†¶W—4F÷vå²vuÒ–×bæFB‡&–v‡B“¶–b†¶W—4F÷vå²vBuÒ–×bç7V"‡&–v‡B“°¢–b†¶W—4F÷vå²wuÒ–×bç’ÓÓ¶–b†¶W—4F÷vå²vRuÒ–×bç’³Ó°¢–b†×bæÆVæwF…7‚“ã—¶×bææ÷&ÖÆ—¦R‚’æ×VÇF—Ç•66Æ"‡7“¶6ÖW&ç÷6—F–öâæFB†×b“¶6öçG&öÇ2çF&vWBæFB†×b“·Ğ¢f"C×W&f÷&Öæ6Rææ÷r‚’£ã°¢–äÖW6†W2æf÷$V6‚†gVæ7F–öâ‡Æ’—·æw'ç÷6—F–öâç“Õ%E5¶•Òç–å³Ò¶6$Æ–gE’£´ÖF‚ç6–â‡B£"¶’’£ã#·Ò“°¢6öçG&öÇ2çWFFR‚“·&VæFW&W"ç&VæFW"‡66VæRÆ6ÖW&“°¢Ö6F6‚†W'"—¶W'$&÷‚ç7G–ÆRæF—7Æ“Òv&Æö6²s¶W'$&÷‚çFW‡D6öçFVçCÒtW'&÷"FR&VæFW#¢r¶W'"æÖW76vS·Ğ§Ğ§v–æF÷ræFDWfVçDÆ—7FVæW"‚w&W6—¦RrÆgVæ7F–öâ‚—¶–b‚&VæFW&W"—&WGW&ã¶6ÖW&æ7V7C×7FvRæ6Æ–VçEv–GF‚÷7FvRæ6Æ–VçD†V–v‡C¶6ÖW&çWFFU&ö¦V7F–öäÖG&—‚‚“·&VæFW&W"ç6WE6—¦R‡7FvRæ6Æ–VçEv–GF‚Ç7FvRæ6Æ–VçD†V–v‡B“·Ò“°§G'—¶–æ—C4B‚“·6VÆV7E'B‚wfæ÷2rÆfÇ6R“¶ÆöD'VæFÆVDÖöFVÂ‚“·Ö6F6‚†R—¶W'$&÷‚ç7G–ÆRæF—7Æ“Òv&Æö6²s¶W'$&÷‚çFW‡D6öçFVçCÒtVÂf—6÷"4BæòVFò'&æ6#¢r¶RæÖW76vS·Ğ§Ğ

@@ -8,7 +8,7 @@ La app usa Vite, ES Modules, Three.js y Vitest. Incluye una semilla de 11 piezas
 
 El buscador OBD conserva la normalización NFD existente. La validación detecta IDs repetidos, relaciones rotas y referencias incompatibles N52/M54. Las fichas permiten buscar una referencia en AUTODOC y Amazon, pero esos resultados no comprueban el VIN ni proporcionan un precio en vivo.
 
-La búsqueda por VIN/matrícula todavía no está conectada a un proveedor. El catálogo ya no conserva pares, tiempos, costes de taller, rendimiento o dictámenes ITV heredados sin fuente. En ITV se puede preparar un resumen local para consultar una modificación con una estación o un servicio de homologación. No se envía ni guarda VIN/matrícula, y no determina legalidad. Los precios se refieren solo a España y pueden mostrarse como rangos orientativos de ±25% sobre una oferta española con fecha; no son cotizaciones en vivo y no confirman compatibilidad. El estado y las fases siguientes están en [ROADMAP.md](ROADMAP.md).
+La búsqueda por VIN/matrícula todavía no está conectada a un proveedor. El catálogo ya no conserva pares, tiempos, costes de taller, rendimiento o dictámenes ITV heredados sin fuente. Desde cada elemento de Mi build se puede abrir la consulta ITV con el elemento seleccionado; la plantilla no decide si es una reforma. El resumen se prepara localmente, no se envía ni guarda VIN/matrícula y no determina legalidad. Los precios se refieren solo a España y pueden mostrarse como rangos orientativos de ±25% sobre una oferta española con fecha; no son cotizaciones en vivo y no confirman compatibilidad. El estado y las fases siguientes están en [ROADMAP.md](ROADMAP.md).
 
 La build se guarda en el navegador con los IDs, el estado y una lista personal para preparar una reparación. La lista ayuda a recordar confirmar variante, referencia, procedimiento y medios; no contiene instrucciones ni la valida la web. No se guarda VIN ni matrícula y no se sincroniza entre dispositivos.
 
@@ -26,11 +26,13 @@ La interfaz solo muestra una referencia como buscable cuando hay fuente tanto pa
 - `src/configuration/`: compatibilidad y guardado local de la build.
 - `src/pricing/`: cálculo de rangos orientativos sobre precios observados en España.
 - `src/repairs/`: preparación personal previa al trabajo; no sustituye un manual de taller.
+- `src/itv/`: resolución segura de los elementos de la build seleccionados para la consulta ITV.
 - `data/e87-n46b20b.json`: semilla y fuentes registradas por ficha.
 - `schemas/`: contrato de datos v2; excluye los campos técnicos heredados que no tenían fuente.
 - `scripts/`: validación del catálogo.
 - `tests/`: Vitest para datos, búsqueda, integridad y enlaces.
 - `tests/repairs/`: reglas de la lista de preparación.
+- `tests/itv/`: selección de elementos de Mi build para el formulario ITV.
 - `models/bmw-e87.glb`: modelo 3D, 2,47 MB, LCI visual únicamente.
 
 ## Desarrollo
@@ -50,4 +52,3 @@ Vite empaqueta Draco desde Three.js. `node_modules/` y `dist/` no se versionan.
 ## Trabajo y revisión
 
 Codex implementa por fases en ramas y PRs revisables, sin aprobación paso a paso. Andrés decide la integración final. Jules realiza auditorías independientes. No se guardan claves de proveedores en el navegador o el repositorio.
-
