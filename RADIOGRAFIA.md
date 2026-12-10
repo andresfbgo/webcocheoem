@@ -46,7 +46,7 @@ La app conserva 11 piezas y 6 modificaciones del catálogo semilla. Ajv valida l
 - Cuatro fichas tienen fuentes de referencia/aplicación. Hay observaciones españolas para el filtro BMW original, VANOS, brida, termostato y servomotor Valvetronic; la interfaz muestra cada una como rango ±25% y etiqueta genuino BMW o aftermarket. BMC es una referencia comparable para admisión deportiva, no una prueba de compatibilidad exacta.
 - Se retiraron los precios de Febi y CARMOTION tomados de AUTODOC tras comprobar su aviso sobre reproducción de datos. Los enlaces de búsqueda por OEM siguen disponibles; no hay precio vivo.
 - El catálogo y el esquema limitan las observaciones de precio a España (ES) y euros (EUR). Otras propuestas indican precio pendiente hasta localizar una referencia española comparable.
-- Las cifras heredadas sin fuente siguen ocultas: la build marca precios no cubiertos como pendientes. Los rangos comerciales se basan en ofertas españolas fechadas; pares, tiempos, rendimientos y juicios ITV todavía no se publican como hechos verificados.
+- Se retiraron del JSON los campos heredados sin fuente para desmontaje, pares, dificultad, tiempos, mano de obra, rendimiento y dictámenes ITV. La interfaz toma precios solo de fuentes fechadas de España; lo demás queda pendiente hasta obtener documentación aplicable.
 - La build muestra “compatibilidad sin evaluar” mientras no existan reglas con fuentes para esta configuración.
 - La build y el estado de cada elemento (planificado, comprado o montado) se guardan en el navegador local. No se guarda VIN/matrícula ni se sincroniza con otros dispositivos.
 - En la build hay una lista personal previa al trabajo (variante, referencia, procedimiento, herramientas y advertencias). Sus checks solo se guardan localmente y no acreditan compatibilidad ni seguridad; no hay instrucciones de reparación verificadas.
@@ -73,3 +73,4 @@ La rama anterior concentraba HTML, CSS, Three.js, catálogo, GLB y Draco en un �
 ## Próximas fases
 
 El orden y las dependencias externas están registrados en [ROADMAP.md](ROADMAP.md). No se empieza a ampliar a otras marcas mientras el perfil E87 no tenga la identificación, las fuentes y los flujos de reparación validados.
+

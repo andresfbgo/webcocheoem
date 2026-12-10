@@ -30,8 +30,9 @@ La selección de la build se conserva en el navegador local junto al estado de c
 
 ## Estado
 
-PR #1 (feat/v2-architecture) contiene la base modular, búsqueda OBD, reglas de integridad y fuentes iniciales. La interfaz ya prioriza rutas de diagnóstico, piezas, build e ITV antes del visor 3D. Muestra ofertas españolas para filtro original, VANOS, brida, termostato, Valvetronic y una referencia BMC comparable como rangos orientativos ±25%, con clase de producto y fecha; el ajuste por VIN y los portes deben confirmarse aparte. Se retiraron dos observaciones de AUTODOC por sus condiciones sobre reproducción de datos. La build incluye una lista personal de preparación; no confirma que la persona, pieza o procedimiento sean aptos. La búsqueda por VIN/matrícula, el precio en vivo y las instrucciones de reparación verificadas siguen pendientes.
+PR #1 (feat/v2-architecture) contiene la base modular, búsqueda OBD, reglas de integridad y fuentes iniciales. La interfaz ya prioriza rutas de diagnóstico, piezas, build e ITV antes del visor 3D. Muestra ofertas españolas para filtro original, VANOS, brida, termostato, Valvetronic y una referencia BMC comparable como rangos orientativos ±25%, con clase de producto y fecha; el ajuste por VIN y los portes deben confirmarse aparte. Se retiraron dos observaciones de AUTODOC por sus condiciones sobre reproducción de datos. También se eliminaron del catálogo pares, tiempos, mano de obra, rendimiento y juicios ITV heredados sin fuente. La build incluye una lista personal de preparación; no confirma que la persona, pieza o procedimiento sean aptos. La búsqueda por VIN/matrícula, el precio en vivo y las instrucciones de reparación verificadas siguen pendientes.
 
 ## Orden de trabajo
 
 Seguir ROADMAP.md: priorizar flujos utilizables de diagnóstico, cambio de piezas, build e ITV; auditar referencias y precios españoles; implementar compatibilidad con fuentes y reparaciones documentadas; resolver identificación con proveedor autorizado; ampliar después las capas y el despiece 3D Pre-LCI.
+

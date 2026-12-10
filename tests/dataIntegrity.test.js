@@ -11,8 +11,21 @@ const validateCatalog = ajv.compile(schema);
 describe("catálogo E87 N46B20B", () => {
   it("cumple el esquema y conserva el tamaño de la semilla validada", () => {
     expect(validateCatalog(catalog), ajv.errorsText(validateCatalog.errors)).toBe(true);
+    expect(catalog.schemaVersion).toBe(2);
     expect(catalog.parts).toHaveLength(11);
     expect(catalog.upgrades).toHaveLength(6);
+  });
+
+  it("no conserva valores heredados sin fuente para montaje, precio, taller, rendimiento o ITV", () => {
+    const unsupportedPartFields = ["desmontar", "yaque", "par", "dificultad", "tiempo", "precio", "manoObra", "fab", "desc"];
+    const unsupportedUpgradeFields = ["precio", "real", "percibido", "itv", "itvTxt", "nota", "homo"];
+    expect(catalog.parts.every((part) => unsupportedPartFields.every((field) => !Object.hasOwn(part, field)))).toBe(true);
+    expect(catalog.upgrades.every((upgrade) => unsupportedUpgradeFields.every((field) => !Object.hasOwn(upgrade, field)))).toBe(true);
+
+    const reintroduced = structuredClone(catalog);
+    reintroduced.parts[0].par = "10 Nm";
+    reintroduced.upgrades[0].itv = "VERDE";
+    expect(validateCatalog(reintroduced)).toBe(false);
   });
 
   it("conserva las referencias correctas del N46B20B y excluye las incompatibles", () => {
@@ -123,3 +136,4 @@ describe("catálogo E87 N46B20B", () => {
     expect(findCatalogInvariantViolations(wrongReference).some((error) => error.includes("11367585425"))).toBe(true);
   });
 });
+

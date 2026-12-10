@@ -13,7 +13,7 @@
   ],
   "properties": {
     "schemaVersion": {
-      "const": 1
+      "const": 2
     },
     "compatibilityRules": {
       "type": "array",
@@ -194,17 +194,8 @@
           "sistema",
           "oem",
           "ubicacion",
-          "desmontar",
-          "yaque",
-          "par",
-          "dificultad",
-          "tiempo",
-          "precio",
-          "manoObra",
           "obd",
           "sintomas",
-          "fab",
-          "desc",
           "pin"
         ],
         "properties": {
@@ -230,41 +221,6 @@
           "ubicacion": {
             "type": "string"
           },
-          "desmontar": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "yaque": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "par": {
-            "type": "string"
-          },
-          "dificultad": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "tiempo": {
-            "type": "string"
-          },
-          "precio": {
-            "type": "array",
-            "minItems": 2,
-            "maxItems": 2,
-            "items": {
-              "type": "number",
-              "minimum": 0
-            }
-          },
-          "manoObra": {
-            "type": "number",
-            "minimum": 0
-          },
           "obd": {
             "type": "array",
             "items": {
@@ -276,12 +232,6 @@
             "items": {
               "type": "string"
             }
-          },
-          "fab": {
-            "type": "string"
-          },
-          "desc": {
-            "type": "string"
           },
           "pin": {
             "type": "array",
@@ -347,13 +297,7 @@
         "required": [
           "id",
           "nombre",
-          "pieza",
-          "precio",
-          "real",
-          "percibido",
-          "itv",
-          "itvTxt",
-          "nota"
+          "pieza"
         ],
         "properties": {
           "id": {
@@ -369,41 +313,6 @@
               "string",
               "null"
             ]
-          },
-          "precio": {
-            "type": "number",
-            "minimum": 0
-          },
-          "real": {
-            "type": "number",
-            "minimum": 0
-          },
-          "percibido": {
-            "type": "number",
-            "minimum": 0
-          },
-          "itv": {
-            "type": "string",
-            "enum": [
-              "VERDE",
-              "AMARILLO",
-              "ROJO"
-            ]
-          },
-          "itvTxt": {
-            "type": "string"
-          },
-          "nota": {
-            "type": "string"
-          },
-          "homo": {
-            "type": "array",
-            "minItems": 2,
-            "maxItems": 2,
-            "items": {
-              "type": "number",
-              "minimum": 0
-            }
           },
           "piezaTxt": {
             "type": "string"
