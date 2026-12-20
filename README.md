@@ -1,27 +1,54 @@
 # WebCocheOEM
 
-Web 3D interactiva para inspeccionar y modificar coches pieza por pieza.
+Guía de identificación, piezas, compatibilidad, compra y reparación para el BMW Serie 1 E87 118i Pre-LCI con motor N46B20B (UF31/UF32, 5 puertas).
 
-Coche piloto: BMW Serie 1 (E87) 118i, motor N46B20B, código UF31/UF32, Pre-LCI, 5 puertas.
+## Estado actual
 
-## Para Jules AI y todo el equipo
+La app usa Vite, ES Modules, Three.js y Vitest. Incluye una semilla de 11 piezas y 6 modificaciones, búsqueda por OBD/síntomas, build, y un visor GLB. El modelo disponible es una carrocería LCI 2007–2011 y solo se usa como referencia visual; los pins son aproximados y no identifican una zona segura de trabajo.
 
-Lee primero **AGENTS.md** en la raíz de este repo. Es el documento único y limpio, sin contradicciones, aprobado por Andrés el 2026-12-09. Ahí está qué hacer, qué no tocar, y en qué orden.
+El buscador OBD conserva la normalización NFD existente. La validación detecta IDs repetidos, relaciones rotas y referencias incompatibles N52/M54. Las fichas permiten buscar una referencia en AUTODOC y Amazon, pero esos resultados no comprueban el VIN ni proporcionan un precio en vivo.
 
-Resumen en una frase: WebCocheOEM primero, Joy Eslava después; ChatGPT define las tareas, Gemini las contrasta, Muse participa activamente, Codex audita, Andrés decide.
+La búsqueda por VIN/matrícula todavía no está conectada a un proveedor. El catálogo ya no conserva pares, tiempos, costes de taller, rendimiento o dictámenes ITV heredados sin fuente. Desde cada elemento de Mi build se puede abrir la consulta ITV con el elemento seleccionado; la plantilla no decide si es una reforma. El resumen se prepara localmente, no se envía ni guarda VIN/matrícula y no determina legalidad. Los precios se refieren solo a España y pueden mostrarse como rangos orientativos de ±25% sobre una oferta española con fecha; no son cotizaciones en vivo y no confirman compatibilidad. El estado y las fases siguientes están en [ROADMAP.md](ROADMAP.md).
 
-## Qué hay en este repo
+La build se guarda en el navegador con los IDs, el estado y una lista personal para preparar una reparación. La lista ayuda a recordar confirmar variante, referencia, procedimiento y medios; no contiene instrucciones ni la valida la web. No se guarda VIN ni matrícula y no se sincroniza entre dispositivos.
 
-- `index.html` — visor 3D actual. Carga un .glb real con GLTFLoader + DRACO, o muestra el esquema provisional si no hay modelo.
-- `AGENTS.md` — reglas de trabajo, para Jules AI y todo el equipo.
-- `MASTER_CONTEXT.md` — contexto del equipo.
-- `models/` — vacío de momento. Falta el .glb real del E87.
+Hay ofertas españolas consultadas el 9 de diciembre de 2026 para el filtro original BMW `13717532754` (29,50 €), VANOS Gates `11367560462` (58,68 €), brida BMW original `11537583666` (28,34 €) y aftermarket (8,76 €), termostato Meat&Doria `11537510959` (50,90 €) y servomotor Valvetronic NTY `11377548387` (102,09 €). La app aplica ±25% a cada observación y distingue genuino BMW de aftermarket. Para filtros deportivos queda una referencia comparable BMC, sin confirmar el motor exacto ni el ajuste por VIN. Los precios de Febi y CARMOTION se retiraron porque procedían de una fuente que prohíbe reproducir sus datos. Los portes y la aplicación exacta por VIN no están confirmados en todas las ofertas.
 
-## Estado (2026-12-09)
+La interfaz solo muestra una referencia como buscable cuando hay fuente tanto para el número como para su aplicación al vehículo. Las demás referencias de semilla quedan ocultas en la ficha, el buscador y los enlaces de compra hasta completar su auditoría.
 
-- Visor con catálogo semilla corregida de 11 piezas, buscador OBD, simulador de mejoras, semáforo ITV España y builds.
-- Falta el .glb real del E87. Candidato: mod BeamNG "BMW 1-Series (E87) 2007-2011", 276 MB, .dae, a convertir a .glb.
-- No inventar referencias OEM. Datos solo verificados contra ETK/RealOEM UF31 y TecDoc.
+## Estructura
 
-Director: Andrés Felipe Blanco Gómez.
-Repo: https://github.com/andresfbgo/webcocheoem
+- `index.html`: interfaz y flujo del usuario.
+- `src/core3d/`: Three.js, Draco y modelo GLB.
+- `src/ui/`: interfaz y estilos.
+- `src/search/`: búsqueda OBD y normalización.
+- `src/commerce/`: enlaces de búsqueda por referencia OEM.
+- `src/configuration/`: compatibilidad y guardado local de la build.
+- `src/pricing/`: cálculo de rangos orientativos sobre precios observados en España.
+- `src/repairs/`: preparación personal previa al trabajo; no sustituye un manual de taller.
+- `src/itv/`: resolución segura de los elementos de la build seleccionados para la consulta ITV.
+- `data/e87-n46b20b.json`: semilla y fuentes registradas por ficha.
+- `schemas/`: contrato de datos v2; excluye los campos técnicos heredados que no tenían fuente.
+- `scripts/`: validación del catálogo.
+- `tests/`: Vitest para datos, búsqueda, integridad y enlaces.
+- `tests/repairs/`: reglas de la lista de preparación.
+- `tests/itv/`: selección de elementos de Mi build para el formulario ITV.
+- `models/bmw-e87.glb`: modelo 3D, 2,47 MB, LCI visual únicamente.
+
+## Desarrollo
+
+Requiere Node.js 22.12 o posterior.
+
+```sh
+npm ci
+npm run dev
+npm run validate:data
+npm test
+npm run build
+```
+
+Vite empaqueta Draco desde Three.js. `node_modules/` y `dist/` no se versionan.
+
+## Trabajo y revisión
+
+Codex implementa por fases en ramas y PRs revisables, sin aprobación paso a paso. Andrés decide la integración final. Jules realiza auditorías independientes. No se guardan claves de proveedores en el navegador o el repositorio.
