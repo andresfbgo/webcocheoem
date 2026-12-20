@@ -255,3 +255,36 @@ Muse no lo ha pegado en Drive: lo pega Andres o quien él designe.
 > verificado por tercera vez.
 >
 > [Fin de la propuesta de Muse]
+
+## Actualización 2026-12-20 noche — Variante UF31 confirmada y cierre de huecos fase 1
+
+- Variante confirmada internamente por el propietario: **UF31**, E87 118i
+  5 puertas N46, ECE, volante a la izquierda (UF32 sería derecha), manual,
+  Pre-LCI 2004-07–2007-02. No se registra el identificador completo en
+  ningún archivo. Fuentes de tipo: RealOEM
+  UF31-EUR-07-2004-E87-BMW-118i y catálogos PartSouq/Leebmann
+  (UF31 LHD manual / UF32 RHD).
+- Fase 1 (`fase1-motor-n46b20b.json`, 61 piezas): meta actualizada a UF31.
+  De los 15 huecos `oem_number: null`: **11 cerrados** con diagrama
+  RealOEM UF31 abierto (juego juntas culata 11120391974 + junta
+  11127509710/11127509711 por grosor, junta cárter 11137511224, retén
+  delantero 11117511395, retén trasero 11117511396, mariposa
+  13541439224, sensor presión aceite 12618611273, sensor nivel aceite
+  12617501786, manguito superior 17127525023 + inferior 17127525022,
+  tapón vaso 17117639020 sin presión en diagrama, lambda pre-cat
+  11787530283, colector/catalizador EU4 18407525455);
+  **3 candidatos `verified_oem_fitment: false`** (bomba aceite
+  11277594471 e intercambiador 11427508967 solo en RealOEM UF32 gemelo
+  abierto; colector admisión 11617522938 por Koed/ETK local, DISA no
+  consta); **1 bloqueado** (electroventilador: 150W/300W/400W según
+  opciones, sin lista de opciones no se elige). OEM/fitment verificado
+  pasa de 42/61 a 53/61; `oem_number: null` queda 1/61; `verified`
+  estricto sigue 0/61 por precio/par/intervalo. Lista negra nunca como
+  fitment (verificado por aserción).
+- Amortiguador delantero **bloqueado**: sin lista de opciones de fábrica
+  no se puede cerrar S226A/S704A/estándar y la fecha de producción
+  exacta es desconocida. Candidatos RealOEM UF31 diag. 31_0736:
+  estándar 31316768915/31316768916 hasta 04/2005; deportivo
+  S226A=Yes y S704A=No 31316768919/31316768920 hasta 04/2005.
+- Caja: manual confirmado por tipo UF31; 5v S5D vs 6v GS6 sigue sin
+  cerrar sin opciones/fecha.
