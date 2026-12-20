@@ -19,7 +19,240 @@
     "usage": "visual-only",
     "lengthMeters": 4.42,
     "hoodNode": "se87_hood",
-    "compression": "Draco + WebP"
+    "compression": "Draco + WebP",
+    "manifest": {
+      "glbSha256": "63e0a0e3219c8363ff3de193316c8dd89887481abd704ee9693322b2c190148e",
+      "bytes": 2468864,
+      "nodeCount": 126,
+      "meshCount": 121,
+      "primitiveCount": 245,
+      "triangleCount": 265594,
+      "materialCount": 30,
+      "textureCount": 19,
+      "interactiveNodes": [
+        "se87_hood"
+      ],
+      "shadowCasterNodes": [
+        "se87_body",
+        "se87_hood",
+        "se87_door_FL",
+        "se87_door_FR",
+        "se87_door_RL",
+        "se87_door_RR",
+        "se87_bumper_F_a",
+        "se87_bumper_R_a",
+        "se87_fender_L",
+        "se87_fender_R",
+        "se87_tailgate",
+        "wheel_FL",
+        "wheel_FR",
+        "wheel_RL",
+        "wheel_RR"
+      ],
+      "shadowPrimitiveCount": 67,
+      "license": {
+        "status": "sin-confirmar",
+        "verified": false,
+        "source": "model3d.source del catálogo (BeamNG); licencia no verificada, no afirmar uso comercial"
+      },
+      "textures": [
+        {
+          "index": 0,
+          "material": "M3E92_Interior_Diffuse.001",
+          "mimeType": "image/webp",
+          "bytes": 31152,
+          "width": 512,
+          "height": 512,
+          "format": "VP8X",
+          "vramBytesEstimate": 1398101
+        },
+        {
+          "index": 1,
+          "material": "chassis.2",
+          "mimeType": "image/webp",
+          "bytes": 29458,
+          "width": 1024,
+          "height": 1024,
+          "format": "VP8",
+          "vramBytesEstimate": 5592405
+        },
+        {
+          "index": 2,
+          "material": "crvena",
+          "mimeType": "image/webp",
+          "bytes": 203770,
+          "width": 893,
+          "height": 1024,
+          "format": "VP8",
+          "vramBytesEstimate": 4876971
+        },
+        {
+          "index": 3,
+          "material": "etk800_glass",
+          "mimeType": "image/webp",
+          "bytes": 22140,
+          "width": 1024,
+          "height": 512,
+          "format": "VP8",
+          "vramBytesEstimate": 2796203
+        },
+        {
+          "index": 4,
+          "material": "etk_engine_i6",
+          "mimeType": "image/webp",
+          "bytes": 99408,
+          "width": 1024,
+          "height": 1024,
+          "format": "VP8",
+          "vramBytesEstimate": 5592405
+        },
+        {
+          "index": 5,
+          "material": "int_symbols_001_diff.001",
+          "mimeType": "image/webp",
+          "bytes": 177206,
+          "width": 1024,
+          "height": 1024,
+          "format": "VP8X",
+          "vramBytesEstimate": 5592405
+        },
+        {
+          "index": 6,
+          "material": "interior.6",
+          "mimeType": "image/webp",
+          "bytes": 36728,
+          "width": 512,
+          "height": 512,
+          "format": "VP8",
+          "vramBytesEstimate": 1398101
+        },
+        {
+          "index": 7,
+          "material": "light.3",
+          "mimeType": "image/webp",
+          "bytes": 56778,
+          "width": 512,
+          "height": 512,
+          "format": "VP8",
+          "vramBytesEstimate": 1398101
+        },
+        {
+          "index": 8,
+          "material": "midsize_interior",
+          "mimeType": "image/webp",
+          "bytes": 326,
+          "width": 128,
+          "height": 128,
+          "format": "VP8",
+          "vramBytesEstimate": 87381
+        },
+        {
+          "index": 9,
+          "material": "right rear light",
+          "mimeType": "image/webp",
+          "bytes": 19458,
+          "width": 1024,
+          "height": 512,
+          "format": "VP8",
+          "vramBytesEstimate": 2796203
+        },
+        {
+          "index": 10,
+          "material": "se87_badges",
+          "mimeType": "image/webp",
+          "bytes": 31574,
+          "width": 500,
+          "height": 500,
+          "format": "VP8X",
+          "vramBytesEstimate": 1333333
+        },
+        {
+          "index": 11,
+          "material": "se87_dashboard",
+          "mimeType": "image/webp",
+          "bytes": 3304,
+          "width": 168,
+          "height": 109,
+          "format": "VP8X",
+          "vramBytesEstimate": 97664
+        },
+        {
+          "index": 12,
+          "material": "se87_fabric",
+          "mimeType": "image/webp",
+          "bytes": 12194,
+          "width": 1024,
+          "height": 1024,
+          "format": "VP8",
+          "vramBytesEstimate": 5592405
+        },
+        {
+          "index": 13,
+          "material": "se87_leder",
+          "mimeType": "image/webp",
+          "bytes": 41552,
+          "width": 1024,
+          "height": 1024,
+          "format": "VP8",
+          "vramBytesEstimate": 5592405
+        },
+        {
+          "index": 14,
+          "material": "se87_lowhighbeam",
+          "mimeType": "image/webp",
+          "bytes": 11962,
+          "width": 512,
+          "height": 512,
+          "format": "VP8",
+          "vramBytesEstimate": 1398101
+        },
+        {
+          "index": 15,
+          "material": "se87_plcolor",
+          "mimeType": "image/webp",
+          "bytes": 166432,
+          "width": 1024,
+          "height": 1024,
+          "format": "VP8",
+          "vramBytesEstimate": 5592405
+        },
+        {
+          "index": 16,
+          "material": "se87_roofer",
+          "mimeType": "image/webp",
+          "bytes": 223520,
+          "width": 1024,
+          "height": 1024,
+          "format": "VP8",
+          "vramBytesEstimate": 5592405
+        },
+        {
+          "index": 17,
+          "material": "w204_ledseat",
+          "mimeType": "image/webp",
+          "bytes": 171390,
+          "width": 1024,
+          "height": 1024,
+          "format": "VP8",
+          "vramBytesEstimate": 5592405
+        },
+        {
+          "index": 18,
+          "material": "wheel.3",
+          "mimeType": "image/webp",
+          "bytes": 15654,
+          "width": 512,
+          "height": 512,
+          "format": "VP8",
+          "vramBytesEstimate": 1398101
+        }
+      ],
+      "vramBytesEstimate": 63717500,
+      "extensionsUsed": [
+        "EXT_texture_webp",
+        "KHR_draco_mesh_compression"
+      ]
+    }
   },
   "parts": [
     {
@@ -27,7 +260,14 @@
       "n": 1,
       "nombre": "Actuador VANOS de admisión",
       "sistema": "Motor",
-      "oem": "11367560462",
+      "oem": [
+        {
+          "reference": "11367560462",
+          "role": "principal",
+          "scope": "bmw-e87-118i-pre-lci",
+          "verified": true
+        }
+      ],
       "ubicacion": "Frente de la culata, lado admisión, tras la tapa de distribución",
       "obd": [
         "P0011",
@@ -46,7 +286,11 @@
           "supports": [
             "reference",
             "vehicle-fitment"
-          ]
+          ],
+          "scope": {
+            "vehicleId": "bmw-e87-118i-pre-lci",
+            "variant": "Pre-LCI UF31/UF32"
+          }
         },
         {
           "label": "Recambioscoches.es: GATES VVS172 con referencia 11367560462, 58,68 € IVA incluido; portes no incluidos",
@@ -61,7 +305,13 @@
             "currency": "EUR",
             "market": "ES",
             "productType": "aftermarket",
-            "vatIncluded": true
+            "vatIncluded": true,
+            "basis": "exact-product",
+            "shippingIncluded": false
+          },
+          "scope": {
+            "vehicleId": "bmw-e87-118i-pre-lci",
+            "variant": "Pre-LCI UF31/UF32"
           }
         }
       ],
@@ -70,14 +320,34 @@
         1.06,
         0.28
       ],
-      "oemStatus": "verificado"
+      "oemStatus": "verificado",
+      "representation": {
+        "level": "pin-aproximado",
+        "anchorNode": null,
+        "pinConfidence": "baja",
+        "approximate": true,
+        "verified": false,
+        "realModelPin": [
+          1.52,
+          1.06,
+          -0.28
+        ],
+        "source": "pin heredado de la semilla sobre GLB LCI visual-only; no es posición de taller"
+      }
     },
     {
       "id": "brida",
       "n": 2,
       "nombre": "Brida trasera de culata (salida de agua)",
       "sistema": "Refrigeración",
-      "oem": "11537583666",
+      "oem": [
+        {
+          "reference": "11537583666",
+          "role": "principal",
+          "scope": "bmw-e87-118i-pre-lci",
+          "verified": true
+        }
+      ],
       "ubicacion": "Parte trasera de la culata, pegada al cortafuegos",
       "obd": [],
       "sintomas": [
@@ -94,7 +364,11 @@
           "supports": [
             "reference",
             "vehicle-fitment"
-          ]
+          ],
+          "scope": {
+            "vehicleId": "bmw-e87-118i-pre-lci",
+            "variant": "Pre-LCI UF31/UF32"
+          }
         },
         {
           "label": "Avtopro España: pieza original BMW 11537583666, 28,34 € IVA incluido",
@@ -109,7 +383,13 @@
             "currency": "EUR",
             "market": "ES",
             "productType": "genuine-bmw",
-            "vatIncluded": true
+            "vatIncluded": true,
+            "basis": "exact-product",
+            "shippingIncluded": null
+          },
+          "scope": {
+            "vehicleId": "bmw-e87-118i-pre-lci",
+            "variant": "Pre-LCI UF31/UF32"
           }
         },
         {
@@ -125,7 +405,13 @@
             "currency": "EUR",
             "market": "ES",
             "productType": "aftermarket",
-            "vatIncluded": true
+            "vatIncluded": true,
+            "basis": "exact-product",
+            "shippingIncluded": null
+          },
+          "scope": {
+            "vehicleId": "bmw-e87-118i-pre-lci",
+            "variant": "Pre-LCI UF31/UF32"
           }
         }
       ],
@@ -134,14 +420,34 @@
         1,
         -0.3
       ],
-      "oemStatus": "verificado"
+      "oemStatus": "verificado",
+      "representation": {
+        "level": "pin-aproximado",
+        "anchorNode": null,
+        "pinConfidence": "baja",
+        "approximate": true,
+        "verified": false,
+        "realModelPin": [
+          1.05,
+          1,
+          0.3
+        ],
+        "source": "pin heredado de la semilla sobre GLB LCI visual-only; no es posición de taller"
+      }
     },
     {
       "id": "filtro",
       "n": 3,
       "nombre": "Filtro de aire (cartucho)",
       "sistema": "Admisión",
-      "oem": "13717532754",
+      "oem": [
+        {
+          "reference": "13717532754",
+          "role": "principal",
+          "scope": "bmw-e87-118i-pre-lci",
+          "verified": true
+        }
+      ],
       "ubicacion": "Caja del filtro, lado izquierdo del vano motor",
       "obd": [
         "P0171"
@@ -159,7 +465,11 @@
           "supports": [
             "reference",
             "vehicle-fitment"
-          ]
+          ],
+          "scope": {
+            "vehicleId": "bmw-e87-118i-pre-lci",
+            "variant": "Pre-LCI UF31/UF32"
+          }
         },
         {
           "label": "Lubricantes Online: filtro original BMW 13717532754, 29,50 € IVA incluido (España)",
@@ -174,7 +484,13 @@
             "currency": "EUR",
             "market": "ES",
             "productType": "genuine-bmw",
-            "vatIncluded": true
+            "vatIncluded": true,
+            "basis": "exact-product",
+            "shippingIncluded": null
+          },
+          "scope": {
+            "vehicleId": "bmw-e87-118i-pre-lci",
+            "variant": "Pre-LCI UF31/UF32"
           }
         }
       ],
@@ -183,14 +499,42 @@
         1.04,
         0.55
       ],
-      "oemStatus": "verificado"
+      "oemStatus": "verificado",
+      "representation": {
+        "level": "pin-aproximado",
+        "anchorNode": null,
+        "pinConfidence": "baja",
+        "approximate": true,
+        "verified": false,
+        "realModelPin": [
+          0.92,
+          1.04,
+          -0.55
+        ],
+        "source": "pin heredado de la semilla sobre GLB LCI visual-only; no es posición de taller"
+      }
     },
     {
       "id": "caja",
       "n": 4,
       "nombre": "Caja del filtro de aire completa",
       "sistema": "Admisión",
-      "oem": "13717536594 · alt. 13717543163",
+      "oem": [
+        {
+          "reference": "13717536594",
+          "role": "principal",
+          "scope": "sin-confirmar",
+          "verified": false,
+          "source": "semilla sin fuente de referencia+fitment; verified:false (WCO-405)"
+        },
+        {
+          "reference": "13717543163",
+          "role": "alternativa",
+          "scope": "sin-confirmar",
+          "verified": false,
+          "source": "semilla sin fuente de referencia+fitment; verified:false (WCO-405)"
+        }
+      ],
       "ubicacion": "Lado izquierdo del vano motor, sobre el paso de rueda",
       "obd": [
         "P0171",
@@ -206,14 +550,35 @@
         0.92,
         0.62
       ],
-      "oemStatus": "pendiente-auditar"
+      "oemStatus": "pendiente-auditar",
+      "representation": {
+        "level": "pin-aproximado",
+        "anchorNode": null,
+        "pinConfidence": "baja",
+        "approximate": true,
+        "verified": false,
+        "realModelPin": [
+          0.78,
+          0.92,
+          -0.62
+        ],
+        "source": "pin heredado de la semilla sobre GLB LCI visual-only; no es posición de taller"
+      }
     },
     {
       "id": "tapa",
       "n": 5,
       "nombre": "Tapa de balancines",
       "sistema": "Motor",
-      "oem": "11127555212",
+      "oem": [
+        {
+          "reference": "11127555212",
+          "role": "principal",
+          "scope": "sin-confirmar",
+          "verified": false,
+          "source": "semilla sin fuente de referencia+fitment; verified:false (WCO-405)"
+        }
+      ],
       "ubicacion": "Sobre la culata, bajo la tapa decorativa del motor",
       "obd": [
         "P0171"
@@ -229,14 +594,34 @@
         1.14,
         0
       ],
-      "oemStatus": "pendiente-auditar"
+      "oemStatus": "pendiente-auditar",
+      "representation": {
+        "level": "pin-aproximado",
+        "anchorNode": null,
+        "pinConfidence": "baja",
+        "approximate": true,
+        "verified": false,
+        "realModelPin": [
+          1,
+          1.14,
+          0
+        ],
+        "source": "pin heredado de la semilla sobre GLB LCI visual-only; no es posición de taller"
+      }
     },
     {
       "id": "valvetronic",
       "n": 6,
       "nombre": "Servomotor Valvetronic",
       "sistema": "Motor",
-      "oem": "11377548387",
+      "oem": [
+        {
+          "reference": "11377548387",
+          "role": "principal",
+          "scope": "bmw-e87-118i-pre-lci",
+          "verified": true
+        }
+      ],
       "ubicacion": "Sobre la culata, en el centro de la tapa de balancines",
       "obd": [
         "P1017",
@@ -256,7 +641,11 @@
           "supports": [
             "reference",
             "vehicle-fitment"
-          ]
+          ],
+          "scope": {
+            "vehicleId": "bmw-e87-118i-pre-lci",
+            "variant": "Pre-LCI UF31/UF32"
+          }
         },
         {
           "label": "Avtopro España: NTY ERZBM000, equivalente OE 11377548387, 102,09 € IVA incluido",
@@ -271,7 +660,13 @@
             "currency": "EUR",
             "market": "ES",
             "productType": "aftermarket",
-            "vatIncluded": true
+            "vatIncluded": true,
+            "basis": "exact-product",
+            "shippingIncluded": null
+          },
+          "scope": {
+            "vehicleId": "bmw-e87-118i-pre-lci",
+            "variant": "Pre-LCI UF31/UF32"
           }
         }
       ],
@@ -280,14 +675,34 @@
         1.2,
         -0.18
       ],
-      "oemStatus": "verificado"
+      "oemStatus": "verificado",
+      "representation": {
+        "level": "pin-aproximado",
+        "anchorNode": null,
+        "pinConfidence": "baja",
+        "approximate": true,
+        "verified": false,
+        "realModelPin": [
+          1.16,
+          1.2,
+          0.18
+        ],
+        "source": "pin heredado de la semilla sobre GLB LCI visual-only; no es posición de taller"
+      }
     },
     {
       "id": "termostato",
       "n": 7,
       "nombre": "Termostato",
       "sistema": "Refrigeración",
-      "oem": "11537510959",
+      "oem": [
+        {
+          "reference": "11537510959",
+          "role": "principal",
+          "scope": "bmw-e87-118i-pre-lci",
+          "verified": true
+        }
+      ],
       "ubicacion": "Frente del motor, junto a la bomba de agua",
       "obd": [
         "P0597"
@@ -306,7 +721,11 @@
           "supports": [
             "reference",
             "vehicle-fitment"
-          ]
+          ],
+          "scope": {
+            "vehicleId": "bmw-e87-118i-pre-lci",
+            "variant": "Pre-LCI UF31/UF32"
+          }
         },
         {
           "label": "Avtopro España: Meat&Doria 92763, equivalente OE 11537510959, 50,90 € IVA incluido",
@@ -321,7 +740,13 @@
             "currency": "EUR",
             "market": "ES",
             "productType": "aftermarket",
-            "vatIncluded": true
+            "vatIncluded": true,
+            "basis": "exact-product",
+            "shippingIncluded": null
+          },
+          "scope": {
+            "vehicleId": "bmw-e87-118i-pre-lci",
+            "variant": "Pre-LCI UF31/UF32"
           }
         }
       ],
@@ -330,14 +755,35 @@
         0.74,
         -0.3
       ],
-      "oemStatus": "verificado"
+      "oemStatus": "verificado",
+      "representation": {
+        "level": "pin-aproximado",
+        "anchorNode": null,
+        "pinConfidence": "baja",
+        "approximate": true,
+        "verified": false,
+        "realModelPin": [
+          1.66,
+          0.74,
+          0.3
+        ],
+        "source": "pin heredado de la semilla sobre GLB LCI visual-only; no es posición de taller"
+      }
     },
     {
       "id": "radiador",
       "n": 8,
       "nombre": "Radiador principal",
       "sistema": "Refrigeración",
-      "oem": "17117559273",
+      "oem": [
+        {
+          "reference": "17117559273",
+          "role": "principal",
+          "scope": "sin-confirmar",
+          "verified": false,
+          "source": "semilla sin fuente de referencia+fitment; verified:false (WCO-405)"
+        }
+      ],
       "ubicacion": "Frente del vano motor, tras el paragolpes",
       "obd": [],
       "sintomas": [
@@ -351,14 +797,35 @@
         0.86,
         0
       ],
-      "oemStatus": "pendiente-auditar"
+      "oemStatus": "pendiente-auditar",
+      "representation": {
+        "level": "pin-aproximado",
+        "anchorNode": null,
+        "pinConfidence": "baja",
+        "approximate": true,
+        "verified": false,
+        "realModelPin": [
+          2,
+          0.86,
+          0
+        ],
+        "source": "pin heredado de la semilla sobre GLB LCI visual-only; no es posición de taller"
+      }
     },
     {
       "id": "bomba-vacio",
       "n": 9,
       "nombre": "Bomba de vacío",
       "sistema": "Motor",
-      "oem": "11667542498",
+      "oem": [
+        {
+          "reference": "11667542498",
+          "role": "principal",
+          "scope": "sin-confirmar",
+          "verified": false,
+          "source": "semilla sin fuente de referencia+fitment; verified:false (WCO-405)"
+        }
+      ],
       "ubicacion": "Trasera de la culata, lado escape; alimenta el servofreno",
       "obd": [],
       "sintomas": [
@@ -371,14 +838,27 @@
         1.06,
         0.34
       ],
-      "oemStatus": "pendiente-auditar"
+      "oemStatus": "pendiente-auditar",
+      "representation": {
+        "level": "pin-aproximado",
+        "anchorNode": null,
+        "pinConfidence": "baja",
+        "approximate": true,
+        "verified": false,
+        "realModelPin": [
+          1.05,
+          1.06,
+          -0.34
+        ],
+        "source": "pin heredado de la semilla sobre GLB LCI visual-only; no es posición de taller"
+      }
     },
     {
       "id": "amortiguador",
       "n": 10,
       "nombre": "Amortiguador delantero izquierdo (referencia por VIN/fecha/suspensión)",
       "sistema": "Suspensión",
-      "oem": "PENDIENTE_VIN_O_FUENTE",
+      "oem": [],
       "ubicacion": "Torreta delantera izquierda, dentro del paso de rueda",
       "obd": [],
       "sintomas": [
@@ -394,14 +874,34 @@
       ],
       "oemStatus": "pendiente-vin-o-fuente",
       "fitmentNote": "Sin OEM comprable: la referencia depende de fecha de producción y código de suspensión (estándar/deportiva/M); muelle por tabla VIN, sin valor fijo. Confirmar por VIN antes de pedir.",
-      "sources": []
+      "sources": [],
+      "representation": {
+        "level": "pin-aproximado",
+        "anchorNode": null,
+        "pinConfidence": "baja",
+        "approximate": true,
+        "verified": false,
+        "realModelPin": [
+          1.38,
+          0.66,
+          -0.9
+        ],
+        "source": "pin heredado de la semilla sobre GLB LCI visual-only; no es posición de taller"
+      }
     },
     {
       "id": "disco",
       "n": 11,
       "nombre": "Disco de freno delantero ventilado 284x22",
       "sistema": "Frenos",
-      "oem": "34116854996",
+      "oem": [
+        {
+          "reference": "34116854996",
+          "role": "principal",
+          "scope": "bmw-e87-118i-pre-lci",
+          "verified": true
+        }
+      ],
       "ubicacion": "Buje delantero, dentro de la pinza de freno",
       "obd": [],
       "sintomas": [
@@ -425,9 +925,26 @@
           "supports": [
             "reference",
             "vehicle-fitment"
-          ]
+          ],
+          "scope": {
+            "vehicleId": "bmw-e87-118i-pre-lci",
+            "variant": "Pre-LCI UF31/UF32"
+          }
         }
-      ]
+      ],
+      "representation": {
+        "level": "pin-aproximado",
+        "anchorNode": null,
+        "pinConfidence": "baja",
+        "approximate": true,
+        "verified": false,
+        "realModelPin": [
+          1.38,
+          0.33,
+          -0.97
+        ],
+        "source": "pin heredado de la semilla sobre GLB LCI visual-only; no es posición de taller"
+      }
     }
   ],
   "upgrades": [
@@ -449,7 +966,12 @@
             "market": "ES",
             "productType": "aftermarket",
             "vatIncluded": true,
-            "basis": "comparable-product"
+            "basis": "comparable-product",
+            "shippingIncluded": null
+          },
+          "scope": {
+            "vehicleId": "bmw-e87-118i-pre-lci",
+            "variant": "Pre-LCI UF31/UF32"
           }
         }
       ]
@@ -483,7 +1005,190 @@
       "pieza": "disco"
     }
   ],
-  "dtc": [],
+  "dtc": [
+    {
+      "id": "dtc-p0011",
+      "code": "P0011",
+      "vehicleId": "bmw-e87-118i-pre-lci",
+      "titulo": "Código P0011 (descripción pendiente de fuente)",
+      "estado": "pendiente-fuente",
+      "verified": false,
+      "triage": {
+        "severidad": "desconocida",
+        "circulacion": "sin-dato"
+      },
+      "relatedParts": [
+        {
+          "partId": "vanos",
+          "role": "sin-determinar",
+          "verified": false,
+          "source": "relación heredada de la semilla (campo obd); causa/consecuencia y orden sin fuente"
+        }
+      ],
+      "relatedPartIds": [
+        "vanos"
+      ],
+      "sources": []
+    },
+    {
+      "id": "dtc-p0012",
+      "code": "P0012",
+      "vehicleId": "bmw-e87-118i-pre-lci",
+      "titulo": "Código P0012 (descripción pendiente de fuente)",
+      "estado": "pendiente-fuente",
+      "verified": false,
+      "triage": {
+        "severidad": "desconocida",
+        "circulacion": "sin-dato"
+      },
+      "relatedParts": [
+        {
+          "partId": "vanos",
+          "role": "sin-determinar",
+          "verified": false,
+          "source": "relación heredada de la semilla (campo obd); causa/consecuencia y orden sin fuente"
+        }
+      ],
+      "relatedPartIds": [
+        "vanos"
+      ],
+      "sources": []
+    },
+    {
+      "id": "dtc-p0101",
+      "code": "P0101",
+      "vehicleId": "bmw-e87-118i-pre-lci",
+      "titulo": "Código P0101 (descripción pendiente de fuente)",
+      "estado": "pendiente-fuente",
+      "verified": false,
+      "triage": {
+        "severidad": "desconocida",
+        "circulacion": "sin-dato"
+      },
+      "relatedParts": [
+        {
+          "partId": "caja",
+          "role": "sin-determinar",
+          "verified": false,
+          "source": "relación heredada de la semilla (campo obd); causa/consecuencia y orden sin fuente"
+        }
+      ],
+      "relatedPartIds": [
+        "caja"
+      ],
+      "sources": []
+    },
+    {
+      "id": "dtc-p0171",
+      "code": "P0171",
+      "vehicleId": "bmw-e87-118i-pre-lci",
+      "titulo": "Código P0171 (descripción pendiente de fuente)",
+      "estado": "pendiente-fuente",
+      "verified": false,
+      "triage": {
+        "severidad": "desconocida",
+        "circulacion": "sin-dato"
+      },
+      "relatedParts": [
+        {
+          "partId": "filtro",
+          "role": "sin-determinar",
+          "verified": false,
+          "source": "relación heredada de la semilla (campo obd); causa/consecuencia y orden sin fuente"
+        },
+        {
+          "partId": "caja",
+          "role": "sin-determinar",
+          "verified": false,
+          "source": "relación heredada de la semilla (campo obd); causa/consecuencia y orden sin fuente"
+        },
+        {
+          "partId": "tapa",
+          "role": "sin-determinar",
+          "verified": false,
+          "source": "relación heredada de la semilla (campo obd); causa/consecuencia y orden sin fuente"
+        }
+      ],
+      "relatedPartIds": [
+        "filtro",
+        "caja",
+        "tapa"
+      ],
+      "sources": []
+    },
+    {
+      "id": "dtc-p0597",
+      "code": "P0597",
+      "vehicleId": "bmw-e87-118i-pre-lci",
+      "titulo": "Código P0597 (descripción pendiente de fuente)",
+      "estado": "pendiente-fuente",
+      "verified": false,
+      "triage": {
+        "severidad": "desconocida",
+        "circulacion": "sin-dato"
+      },
+      "relatedParts": [
+        {
+          "partId": "termostato",
+          "role": "sin-determinar",
+          "verified": false,
+          "source": "relación heredada de la semilla (campo obd); causa/consecuencia y orden sin fuente"
+        }
+      ],
+      "relatedPartIds": [
+        "termostato"
+      ],
+      "sources": []
+    },
+    {
+      "id": "dtc-p1017",
+      "code": "P1017",
+      "vehicleId": "bmw-e87-118i-pre-lci",
+      "titulo": "Código P1017 (descripción pendiente de fuente)",
+      "estado": "pendiente-fuente",
+      "verified": false,
+      "triage": {
+        "severidad": "desconocida",
+        "circulacion": "sin-dato"
+      },
+      "relatedParts": [
+        {
+          "partId": "valvetronic",
+          "role": "sin-determinar",
+          "verified": false,
+          "source": "relación heredada de la semilla (campo obd); causa/consecuencia y orden sin fuente"
+        }
+      ],
+      "relatedPartIds": [
+        "valvetronic"
+      ],
+      "sources": []
+    },
+    {
+      "id": "dtc-p1030",
+      "code": "P1030",
+      "vehicleId": "bmw-e87-118i-pre-lci",
+      "titulo": "Código P1030 (descripción pendiente de fuente)",
+      "estado": "pendiente-fuente",
+      "verified": false,
+      "triage": {
+        "severidad": "desconocida",
+        "circulacion": "sin-dato"
+      },
+      "relatedParts": [
+        {
+          "partId": "valvetronic",
+          "role": "sin-determinar",
+          "verified": false,
+          "source": "relación heredada de la semilla (campo obd); causa/consecuencia y orden sin fuente"
+        }
+      ],
+      "relatedPartIds": [
+        "valvetronic"
+      ],
+      "sources": []
+    }
+  ],
   "itvReforms": [],
   "diyGuides": [],
   "etkReferences": []

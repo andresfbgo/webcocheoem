@@ -22,7 +22,7 @@ describe("WCO-401/402 lista negra por vehículo", () => {
     for (const entry of FORBIDDEN_OEM_BY_VEHICLE[PILOT]) {
       expect(entry.motivo.length).toBeGreaterThan(0);
       const broken = structuredClone(catalog);
-      broken.parts[0].oem = entry.reference;
+      broken.parts[0].oem = [{reference:entry.reference,role:"principal",scope:"bmw-e87-118i-pre-lci",verified:false}];
       expect(
         findCatalogInvariantViolations(broken).some((error) => error.includes(entry.reference)),
         entry.reference,
@@ -38,7 +38,7 @@ describe("WCO-401/402 lista negra por vehículo", () => {
   it("una referencia válida en otro vehículo no se bloquea globalmente", () => {
     const otherVehicle = structuredClone(catalog);
     otherVehicle.vehicle = { ...otherVehicle.vehicle, id: "bmw-e90-320i-pre-lci", variant: "Pre-LCI" };
-    otherVehicle.parts[0].oem = "31316786005"; // amortiguador E90: válido fuera del piloto
+    otherVehicle.parts[0].oem = [{reference:"31316786005",role:"principal",scope:"otro",verified:false}]; // E90 válido fuera del piloto
     const errors = findCatalogInvariantViolations(otherVehicle);
     expect(errors.some((error) => error.includes("31316786005"))).toBe(false);
   });
@@ -63,7 +63,7 @@ describe("WCO-404 esquema v3", () => {
       n: 12,
       nombre: "Pieza sintética de prueba",
       sistema: "Prueba",
-      oem: "PENDIENTE_VIN_O_FUENTE",
+      oem: [],
       oemStatus: "pendiente-vin-o-fuente",
       ubicacion: "Solo fixture",
       obd: [],

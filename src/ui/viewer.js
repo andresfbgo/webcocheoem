@@ -1,12 +1,13 @@
-// WCO-409/WCO-413 · Visor 3D en chunk diferido.
-// Este módulo (y con él Three.js, OrbitControls, el GLB y core3d) solo se
-// descarga cuando application.js hace import("./viewer.js") al acercarse a
-// la sección 05 o al pulsar «Activar visor 3D». No importar estáticamente
-// desde main.js ni desde application.js: rompería la carga diferida.
+// WCO-409/413/410/411/414/415/416 · Visor diferido: no importar estáticamente.
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import bundledModelUrl from "../../models/bmw-e87.glb?url";
 import { loadModel, preloadDracoDecoder, ModelLoadError, classifyModelLoadError, modelLoadErrorMessage } from "../core3d/model-loader.js";
+import { RenderGate, pinBobOffset, pixelRatioFor } from "./render-loop.js";
+import { disposeObject, validateUserGlb } from "./dispose.js";
+import { snapshotMaterials, applyXray, dedupeMaterials } from "./xray.js";
+import { layoutPinPositions } from "./pins.js";
+import { buildProvisionalCar } from "./provisional-car.js";
 
 export function startViewer(options) {
   "use strict";
@@ -32,7 +33,8 @@ function init3D(){
   scene=new THREE.Scene();scene.fog=new THREE.Fog(0x10151a,14,30);
   camera=new THREE.PerspectiveCamera(42,stage.clientWidth/stage.clientHeight,0.1,100);
   camera.position.set(5.4,2.5,5.6);  renderer=new THREE.WebGLRenderer({antialias:true});
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  renderer.setPixelRatio(pixelRatioFor({devicePixelRatio:window.devicePixelRatio,hardwareConcurrency:navigator.hardwareConcurrency,deviceMemory:navigator.deviceMemory}));
+  renderer.domElement.setAttribute('role','img');renderer.domElement.setAttribute('aria-label','Visor 3D orientativo del BMW E87; selecciona piezas desde la lista del catálogo');
   renderer.setSize(stage.clientWidth,stage.clientHeight);
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;
   renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
@@ -57,75 +59,16 @@ function init3D(){
   animate();
 }
 function buildCar(){
-  partMeshes.length=0;
-  var g=new THREE.Group();
-  var paint=new THREE.MeshStandardMaterial({color:0x7d868e,roughness:0.42,metalness:0.25});
-  var paintLow=new THREE.MeshStandardMaterial({color:0x5b636a,roughness:0.5,metalness:0.2});
-  bodyMats=[paint,paintLow];
-  // Silueta lateral E87 extrusionada (largo X, alto Y, ancho Z)
-  var s=new THREE.Shape();
-  s.moveTo(-2.02,0.34);s.lineTo(2.02,0.34);s.quadraticCurveTo(2.18,0.38,2.16,0.62);s.quadraticCurveTo(2.14,0.8,1.95,0.86);
-  s.lineTo(1.02,0.95);s.lineTo(0.52,1.36);s.quadraticCurveTo(0.42,1.42,-0.05,1.42);s.lineTo(-1.2,1.42);
-  s.quadraticCurveTo(-1.8,1.4,-1.98,1.05);s.quadraticCurveTo(-2.1,0.8,-2.06,0.55);s.quadraticCurveTo(-2.04,0.4,-2.02,0.34);
-  var bodyGeo=new THREE.ExtrudeGeometry(s,{depth:1.5,bevelEnabled:true,bevelThickness:0.09,bevelSize:0.08,bevelSegments:3,steps:1});
-  var body=new THREE.Mesh(bodyGeo,paint);body.position.z=-0.75;body.castShadow=true;body.receiveShadow=true;g.add(body);
-  // zócalo inferior
-  var skirt=new THREE.Mesh(new THREE.BoxGeometry(3.7,0.2,1.62),paintLow);skirt.position.set(0,0.3,0);skirt.castShadow=true;g.add(skirt);
-  // cristales laterales
-  var glassMat=new THREE.MeshPhysicalMaterial({color:0x10161c,roughness:0.08,metalness:0.2,transparent:true,opacity:0.92});
-  bodyMats.push(glassMat);
-  var gs=new THREE.Shape();
-  gs.moveTo(0.42,1.02);gs.lineTo(0.52,1.33);gs.lineTo(-0.1,1.35);gs.lineTo(-1.18,1.35);gs.lineTo(-1.72,1.08);gs.lineTo(-1.55,1.02);gs.lineTo(-0.55,1.02);gs.lineTo(-0.5,1.33);gs.lineTo(-0.42,1.02);gs.lineTo(0.05,1.02);gs.lineTo(0.08,1.33);gs.lineTo(0.14,1.02);gs.closePath();
-  [0.845,-0.845].forEach(function(z){var gm=new THREE.Mesh(new THREE.ShapeGeometry(gs),glassMat);gm.position.z=z;if(z<0)gm.rotation.y=Math.PI;g.add(gm);});
-  // parabrisas y luneta
-  var shield=new THREE.Mesh(new THREE.BoxGeometry(0.04,0.52,1.3),glassMat);shield.position.set(0.56,1.18,0);shield.rotation.z=-0.62;g.add(shield);
-  var rearG=new THREE.Mesh(new THREE.BoxGeometry(0.04,0.5,1.28),glassMat);rearG.position.set(-1.85,1.16,0);rearG.rotation.z=0.5;g.add(rearG);
-  // riñones + faros
-  var dark=new THREE.MeshStandardMaterial({color:0x14181b,roughness:0.5,metalness:0.3});
-  [-0.28,0.28].forEach(function(z){var k=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.2,0.34),dark);k.position.set(2.14,0.62,z);g.add(k);});
-  var lampMat=new THREE.MeshStandardMaterial({color:0xd9e6f2,roughness:0.15,metalness:0.6,emissive:0x2a3d52,emissiveIntensity:0.5});
-  [-0.62,0.62].forEach(function(z){var l=new THREE.Mesh(new THREE.BoxGeometry(0.07,0.13,0.42),lampMat);l.position.set(2.13,0.72,z);g.add(l);
-    var t=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.1,0.4),new THREE.MeshStandardMaterial({color:0x7d1610,roughness:0.3,emissive:0x3d0803,emissiveIntensity:0.6}));t.position.set(-2.1,0.82,z);g.add(t);});
-  // capó articulado
-  hoodPivot=new THREE.Group();hoodPivot.position.set(1.0,0.97,0);
-  var hood=new THREE.Mesh(new THREE.BoxGeometry(1.02,0.045,1.5),paint);hood.position.set(0.5,0.02,0);hood.castShadow=true;hoodPivot.add(hood);g.add(hoodPivot);
-  bodyMats.push(paint);
-  // ===== motor (bajo el capó) =====
-  var eng=new THREE.Group();eng.position.set(0.95,0.52,0);g.add(eng);
-  var blockMat=new THREE.MeshStandardMaterial({color:0x2c3136,roughness:0.45,metalness:0.7});
-  var aluMat=new THREE.MeshStandardMaterial({color:0x9aa2a8,roughness:0.3,metalness:0.85});
-  var block=new THREE.Mesh(new THREE.BoxGeometry(0.95,0.34,0.66),blockMat);block.position.y=0.1;block.castShadow=true;eng.add(block);
-  var cover=new THREE.Mesh(new THREE.BoxGeometry(0.85,0.11,0.5),new THREE.MeshStandardMaterial({color:0x191d20,roughness:0.35,metalness:0.3}));cover.position.y=0.33;cover.userData.partId="tapa";eng.add(cover);partMeshes.push(cover);
-  for(var i=0;i<4;i++){var stripe=new THREE.Mesh(new THREE.BoxGeometry(0.8,0.02,0.05),aluMat);stripe.position.set(0,0.39,-0.15+i*0.1);eng.add(stripe);}
-  var vanos=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.09,0.07,20),aluMat);vanos.rotation.z=Math.PI/2;vanos.position.set(0.53,0.3,0.14);vanos.userData.partId="vanos";eng.add(vanos);partMeshes.push(vanos);
-  var servo=new THREE.Mesh(new THREE.CylinderGeometry(0.055,0.055,0.2,14),blockMat);servo.rotation.x=Math.PI/2;servo.position.set(0.15,0.42,-0.1);servo.userData.partId="valvetronic";eng.add(servo);partMeshes.push(servo);
-  var airbox=new THREE.Mesh(new THREE.BoxGeometry(0.55,0.2,0.34),dark);airbox.position.set(-0.05,0.3,0.52);airbox.userData.partId="caja";eng.add(airbox);partMeshes.push(airbox);
-  var thermo=new THREE.Mesh(new THREE.SphereGeometry(0.06,14,12),aluMat);thermo.position.set(0.55,0.12,-0.25);thermo.userData.partId="termostato";eng.add(thermo);partMeshes.push(thermo);
-  var vac=new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.08,0.06,16),blockMat);vac.rotation.z=Math.PI/2;vac.position.set(-0.52,0.3,0.2);vac.userData.partId="bomba-vacio";eng.add(vac);partMeshes.push(vac);
-  var brida=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.12,0.16),dark);brida.position.set(-0.52,0.28,-0.22);brida.userData.partId="brida";eng.add(brida);partMeshes.push(brida);
-  // radiador frontal
-  var rad=new THREE.Mesh(new THREE.BoxGeometry(0.07,0.42,1.15),aluMat);rad.position.set(2.02,0.6,0);rad.userData.partId="radiador";g.add(rad);partMeshes.push(rad);
-  // escape por los bajos
-  var curve=new THREE.CatmullRomCurve3([new THREE.Vector3(0.6,0.16,0.25),new THREE.Vector3(0,0.13,0.3),new THREE.Vector3(-1.2,0.13,0.3),new THREE.Vector3(-2.0,0.2,0.3)]);
-  var exh=new THREE.Mesh(new THREE.TubeGeometry(curve,24,0.045,10),aluMat);g.add(exh);
-  // ruedas + frenos + suspensión
-  var tireMat=new THREE.MeshStandardMaterial({color:0x0c0d0e,roughness:0.92});
-  var hubMat=new THREE.MeshStandardMaterial({color:0xb9c0c6,roughness:0.25,metalness:0.9});
-  [[1.38,0.86],[1.38,-0.86],[-1.38,0.86],[-1.38,-0.86]].forEach(function(wp,idx){
-    var wheel=new THREE.Group();wheel.position.set(wp[0],0.34,wp[1]);
-    var tire=new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.34,0.23,28),tireMat);tire.rotation.x=Math.PI/2;tire.castShadow=true;wheel.add(tire);
-    var hub=new THREE.Mesh(new THREE.CylinderGeometry(0.19,0.19,0.24,20),hubMat);hub.rotation.x=Math.PI/2;wheel.add(hub);
-    for(var k2=0;k2<5;k2++){var spk=new THREE.Mesh(new THREE.BoxGeometry(0.26,0.05,0.245),hubMat);spk.rotation.z=k2*Math.PI*2/5;wheel.add(spk);}
-    g.add(wheel);
-    if(idx===0){var disc=new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.15,0.03,24),new THREE.MeshStandardMaterial({color:0xd4d9dd,roughness:0.2,metalness:0.95}));disc.rotation.x=Math.PI/2;disc.position.set(1.38,0.34,0.99);disc.userData.partId="disco";g.add(disc);partMeshes.push(disc);
-      var strut=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.035,0.55,10),new THREE.MeshStandardMaterial({color:0x8a9298,roughness:0.3,metalness:0.85}));strut.position.set(1.3,0.62,0.82);strut.rotation.x=0.25;strut.userData.partId="amortiguador";g.add(strut);partMeshes.push(strut);}
-  });
-  return g;
+  var built=buildProvisionalCar(THREE);
+  bodyMats=built.bodyMats;partMeshes=built.partMeshes;hoodPivot=built.hoodPivot;
+  return built.group;
 }
 function buildPins(){
-  pinMeshes.forEach(function(p){carGroup.remove(p.grp);});pinMeshes=[];
+  pinMeshes.forEach(function(p){carGroup.remove(p.grp);disposeObject(p.grp);});pinMeshes=[];
+  var positions=layoutPinPositions(PARTS,realModel);
   PARTS.forEach(function(p){
-    var grp=new THREE.Group();grp.position.set(p.pin[0],p.pin[1],p.pin[2]);
+    var pos=positions.get(p.id); if(!pos)return; // pieza sin pin no desplaza al resto (WCO-416)
+    var grp=new THREE.Group();grp.position.set(pos[0],pos[1],pos[2]);
     var sph=new THREE.Mesh(new THREE.SphereGeometry(0.038,14,12),new THREE.MeshStandardMaterial({color:0x1c69d4,emissive:0x1c69d4,emissiveIntensity:0.7,roughness:0.3}));
     sph.userData.partId=p.id;grp.add(sph);
     var spr=makeLabelSprite(p.n);spr.position.y=0.14;grp.add(spr);
@@ -147,19 +90,16 @@ document.querySelectorAll('[data-view]').forEach(function(b){b.addEventListener(
   else controls.target.set(0,0.65,0);
 });});
 var hoodOpen=false,glbHoodNodes=[],glbMats=[];
+var shadowCasters=new Set(options.shadowCasterNodes||[]);
 var realModel=false,hoodNode=null;
 var modelNoteEl=document.getElementById('modelNote');
 var ORIG_NOTE=modelNoteEl?modelNoteEl.innerHTML:"";
 var REAL_NOTE='<strong>Alcance del visor 3D:</strong> el GLB disponible es una carrocería LCI del mod de BeamNG y se usa solo para orientación visual. Los pins son aproximados; no muestran el despiece, las piezas internas ni una posición segura para meter la mano. Una guía visual de reparación necesita CAD/diagramas correctos para el Pre-LCI y pasos de taller enlazados a fuente. Si el modelo no carga, el esquema provisional tampoco representa piezas reales.';
 /* En el modelo real el motor va más adelantado y compacto que en el esquema:
    la brida y la bomba de vacío (trasera de culata) se recolocan sobre el bloque. */
-var REAL_PIN_X={"brida":1.05,"bomba-vacio":1.05};
-function layoutPins(){
-  pinMeshes.forEach(function(p,i){
-    var pin=PARTS[i].pin, x=pin[0];
-    if(realModel&&REAL_PIN_X[p.id]!==undefined)x=REAL_PIN_X[p.id];
-    p.grp.position.set(x,pin[1],realModel?-pin[2]:pin[2]);
-  });
+function layoutPins(){ // WCO-416: por id, ancla en representation.realModelPin
+  var positions=layoutPinPositions(PARTS,realModel);
+  pinMeshes.forEach(function(p){var pos=positions.get(p.id);if(pos)p.grp.position.set(pos[0],pos[1],pos[2]);});
 }
 function setHood(open){
   // Con un .glb real cargado: se ocultan los nodos cuyo nombre sea capó/hood/bonnet.
@@ -176,19 +116,21 @@ function setHood(open){
 document.getElementById('hoodBtn').addEventListener('click',function(){setHood(!hoodOpen);});
 function setLift(on){liftOn=on;document.getElementById('liftBtn').setAttribute('aria-pressed',on?"true":"false");if(scene&&scene.userData.lift)scene.userData.lift.visible=on;}
 document.getElementById('liftBtn').addEventListener('click',function(){setLift(!liftOn);});
-var xray=false;
+var xray=false,xraySnapshot=null;
 document.getElementById('xrayBtn').addEventListener('click',function(){
   xray=!xray;this.setAttribute('aria-pressed',xray?"true":"false");
-  bodyMats.forEach(function(m){m.transparent=xray;m.opacity=xray?0.22:0.92;m.depthWrite=!xray;});
-  glbMats.forEach(function(m){m.transparent=xray;m.opacity=xray?0.22:1;m.depthWrite=!xray;});
+  if(xray)xraySnapshot=snapshotMaterials(dedupeMaterials(bodyMats.concat(glbMats)));
+  if(xraySnapshot)applyXray(xraySnapshot,xray); // restaura estado exacto (WCO-415)
+  if(!xray)xraySnapshot=null;
 });
 document.getElementById('rotBtn').addEventListener('click',function(){
-  if(!controls)return;controls.autoRotate=!controls.autoRotate;controls.autoRotateSpeed=1.1;
+  if(!controls)return;if(reducedMotion){statusEl.textContent='Giro automático desactivado por prefers-reduced-motion.';return;}controls.autoRotate=!controls.autoRotate;controls.autoRotateSpeed=1.1;
   this.setAttribute('aria-pressed',controls.autoRotate?"true":"false");
 });
 /* WASD — solo cuando no se está escribiendo en un campo */
 function typingTarget(e){var t=e.target;return t&&(t.tagName==="INPUT"||t.tagName==="SELECT"||t.tagName==="TEXTAREA"||t.isContentEditable);}
-window.addEventListener('keydown',function(e){if(typingTarget(e)||e.metaKey||e.ctrlKey||e.altKey){keysDown={};return;}keysDown[e.key.toLowerCase()]=true;});
+window.addEventListener('keydown',function(e){var inStage=stage.contains(document.activeElement)||document.activeElement===stage;
+  if(!inStage||typingTarget(e)||e.metaKey||e.ctrlKey||e.altKey){keysDown={};return;}keysDown[e.key.toLowerCase()]=true;});
 window.addEventListener('keyup',function(e){keysDown[e.key.toLowerCase()]=false;});
 window.addEventListener('blur',function(){keysDown={};});
 /* raycast clic / toque */
@@ -244,13 +186,15 @@ async function loadModelIntoScene(source,label,options){
   }
 }
 function loadGLB(file,options){
-  if(!file)return Promise.reject(new ModelLoadError("file","No se eligió ningún archivo .glb.",{phase:"parse"}));
+  var check=validateUserGlb(file);
+  if(!check.ok){statusEl.textContent=check.message;return Promise.reject(new ModelLoadError("file",check.message,{phase:"parse"}));}
   return loadModelIntoScene(file,file.name,options||{});
 }
 /* ============ GLB · instalación del modelo real ============ */
 function installGLTF(gltf,label){
-  if(baseGroup){carGroup.remove(baseGroup);baseGroup=null;hoodPivot=null;partMeshes.length=0;}
-  if(scene.userData.glb)carGroup.remove(scene.userData.glb);
+  if(baseGroup){carGroup.remove(baseGroup);disposeObject(baseGroup);baseGroup=null;hoodPivot=null;partMeshes.length=0;}
+  if(scene.userData.glb){carGroup.remove(scene.userData.glb);disposeObject(scene.userData.glb);scene.userData.glb=null;}
+  xraySnapshot=null;
   var m=gltf.scene;
   // El mod trae el frente del coche en +Z; el visor y los pins trabajan con el frente en +X.
   m.rotation.y=Math.PI/2;
@@ -262,7 +206,8 @@ function installGLTF(gltf,label){
   m.traverse(function(o){
     if(o.name==="se87_hood")hoodNode=o;
     if(/hood|bonnet|capo|capó|engine_cover/i.test(o.name||"")&&glbHoodNodes.indexOf(o)<0)glbHoodNodes.push(o);
-    if(o.isMesh){o.castShadow=true;if(o.material&&glbMats.indexOf(o.material)<0)glbMats.push(o.material);}
+    if(o.isMesh){o.castShadow=shadowCasters.has(o.name); // WCO-411: solo carrocería declarada
+      if(o.material&&glbMats.indexOf(o.material)<0)glbMats.push(o.material);}
   });
   if(hoodNode&&glbHoodNodes.indexOf(hoodNode)<0)glbHoodNodes.unshift(hoodNode);
   carGroup.add(m);scene.userData.glb=m;hoodOpen=false;realModel=true;
@@ -282,7 +227,7 @@ function loadBundledModel(options){
 }
 document.getElementById('resetModel').addEventListener('click',function(){
   loadToken++;if(currentLoadAbort)currentLoadAbort.abort();
-  if(scene.userData.glb){carGroup.remove(scene.userData.glb);scene.userData.glb=null;glbHoodNodes=[];glbMats=[];hoodNode=null;}
+  if(scene.userData.glb){carGroup.remove(scene.userData.glb);disposeObject(scene.userData.glb);scene.userData.glb=null;glbHoodNodes=[];glbMats=[];hoodNode=null;xraySnapshot=null;}
   if(!baseGroup){baseGroup=buildCar();carGroup.add(baseGroup);}
   realModel=false;layoutPins();
   var pb2=document.getElementById('provBanner');if(pb2)pb2.style.display="";
@@ -290,25 +235,44 @@ document.getElementById('resetModel').addEventListener('click',function(){
   hoodOpen=false;var hb2=document.getElementById('hoodBtn');hb2.textContent="Abrir capó";hb2.setAttribute('aria-pressed',"false");
   statusEl.textContent="Esquema provisional (no real) · pins activos";
 });
+var renderGate=new RenderGate(),rafId=null;
+var reducedMotion=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+var tmpFwd=null,tmpRight=null,tmpMv=null;
+function scheduleFrame(){ if(rafId===null)rafId=requestAnimationFrame(animate); }
 function animate(){
-  requestAnimationFrame(animate);
+  rafId=null;
+  renderGate.set({documentHidden:document.hidden,animating:true});
+  if(!renderGate.tick())return; // WCO-410: sin frames fuera de pantalla/oculta
+  scheduleFrame();
   try{
     var targetY=liftOn?0.85:0;carLiftY+=(targetY-carLiftY)*0.06;carGroup.position.y=carLiftY;
     if(hoodPivot){var hTarget=hoodOpen?0.98:0;hoodPivot.rotation.z+=(hTarget-hoodPivot.rotation.z)*0.12;}
     // WASD mueve foco y cámara a la par
-    var sp=0.045,fwd=new THREE.Vector3();camera.getWorldDirection(fwd);fwd.y=0;fwd.normalize();
-    var right=new THREE.Vector3().crossVectors(fwd,new THREE.Vector3(0,1,0)).negate();
-    var mv=new THREE.Vector3();
+    var sp=0.045;tmpFwd=tmpFwd||new THREE.Vector3();tmpRight=tmpRight||new THREE.Vector3();tmpMv=tmpMv||new THREE.Vector3();
+    var fwd=tmpFwd;camera.getWorldDirection(fwd);fwd.y=0;fwd.normalize();
+    var right=tmpRight.crossVectors(fwd,THREE.Object3D.DEFAULT_UP).negate();
+    var mv=tmpMv.set(0,0,0);
     if(keysDown['w'])mv.add(fwd);if(keysDown['s'])mv.sub(fwd);if(keysDown['a'])mv.add(right);if(keysDown['d'])mv.sub(right);
     if(keysDown['q'])mv.y-=1;if(keysDown['e'])mv.y+=1;
     if(mv.lengthSq()>0){mv.normalize().multiplyScalar(sp);camera.position.add(mv);controls.target.add(mv);}
     var t=performance.now()*0.001;
-    pinMeshes.forEach(function(p,i){p.grp.position.y=PARTS[i].pin[1]+carLiftY*0+Math.sin(t*2+i)*0.012;});
+    var positions=layoutPinPositions(PARTS,realModel);
+    pinMeshes.forEach(function(p,i){var pos=positions.get(p.id);if(pos)p.grp.position.y=pos[1]+pinBobOffset(t,i,reducedMotion);});
     controls.update();renderer.render(scene,camera);
   }catch(err){errBox.style.display='block';errBox.textContent='Error de render: '+err.message;}
 }
 window.addEventListener('resize',function(){if(!renderer)return;camera.aspect=stage.clientWidth/stage.clientHeight;camera.updateProjectionMatrix();renderer.setSize(stage.clientWidth,stage.clientHeight);});
-try{init3D();}catch(e){throw new ModelLoadError("webgl","El visor 3D no pudo arrancar: "+(e&&e.message?e.message:e),{phase:"webgl",cause:e});}
+try{init3D();
+  renderer.domElement.addEventListener('webglcontextlost',function(e){e.preventDefault();renderGate.set({visible:false});
+    statusEl.textContent='Contexto WebGL perdido; catálogo, OBD e ITV siguen operativos. Recarga para recuperar el visor.';});
+  renderer.domElement.addEventListener('webglcontextrestored',function(){renderGate.set({visible:true,dirty:true});scheduleFrame();
+    statusEl.textContent='Contexto WebGL restaurado.';});
+  if('IntersectionObserver' in window)new IntersectionObserver(function(entries){
+    renderGate.set({visible:entries.some(function(e){return e.isIntersecting;}),dirty:true});
+    if(renderGate.visible)scheduleFrame();
+  }).observe(stage);
+  document.addEventListener('visibilitychange',function(){renderGate.set({documentHidden:document.hidden,dirty:true});if(!document.hidden)scheduleFrame();});
+}catch(e){throw new ModelLoadError("webgl","El visor 3D no pudo arrancar: "+(e&&e.message?e.message:e),{phase:"webgl",cause:e});}
 focusPin(options.selectedId||'vanos');
 /* Intención registrada antes de cargar (vista/capó/elevador/rayos X/giro). */
 var intent=options.initialIntent||{};
@@ -327,6 +291,8 @@ return {
   loadBundledModel:loadBundledModel,
   loadFile:loadGLB,
   modelPromise:modelPromise,
-  isRealModel:function(){return realModel;}
+  isRealModel:function(){return realModel;},
+  getRendererInfo:function(){return renderer?{calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,
+    geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,frames:renderGate.frames}:null;}
 };
 }

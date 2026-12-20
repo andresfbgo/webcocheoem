@@ -14,7 +14,7 @@
 html,body{margin:0;padding:0}
 body{background:var(--bg);color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,sans-serif;font-size:15px;line-height:1.45;
   padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
-button,[role="button"],select,input{min-height:36px}
+button,[role="button"],select,input{min-height:44px}
 button{cursor:pointer;font:inherit}
 .mono{font-family:ui-monospace,"Cascadia Mono",Consolas,monospace}
 .wrap{max-width:1440px;margin:0 auto;padding:14px 14px 30px}

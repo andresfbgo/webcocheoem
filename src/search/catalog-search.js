@@ -12,6 +12,7 @@
 // - Sinónimos solo desde datos/opciones (options.synonyms), nunca en código.
 // - Piezas malformadas se saltan; entradas no-string no rompen la búsqueda.
 
+import { formatOem, oemReferences } from "../data/oem.js";
 import {
   asText,
   asTextList,
@@ -54,7 +55,7 @@ function normalizeSynonyms(raw) {
 }
 
 function buildEntry(part, order, hasSourcedReference) {
-  const references = extractReferences(part.oem);
+  const references = oemReferences(part).map((e) => e.reference);
   const sourced = hasSourcedReference(part);
   const codes = asTextList(part.obd).map(normalizeObdCode).filter(Boolean);
   return {
@@ -66,7 +67,7 @@ function buildEntry(part, order, hasSourcedReference) {
     codes,
     hasSourcedReference: sourced,
     displayReference:
-      sourced && references.length ? asText(part.oem) : "referencia pendiente de auditar",
+      sourced && references.length ? formatOem(part) : "referencia pendiente de auditar",
     referenceStatus: !references.length
       ? "sin-referencia"
       : sourced
