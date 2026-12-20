@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "compatibilityRules": [],
   "vehicle": {
     "id": "bmw-e87-118i-pre-lci",
@@ -69,7 +69,8 @@
         1.52,
         1.06,
         0.28
-      ]
+      ],
+      "oemStatus": "verificado"
     },
     {
       "id": "brida",
@@ -132,7 +133,8 @@
         0.42,
         1,
         -0.3
-      ]
+      ],
+      "oemStatus": "verificado"
     },
     {
       "id": "filtro",
@@ -180,7 +182,8 @@
         0.92,
         1.04,
         0.55
-      ]
+      ],
+      "oemStatus": "verificado"
     },
     {
       "id": "caja",
@@ -202,7 +205,8 @@
         0.78,
         0.92,
         0.62
-      ]
+      ],
+      "oemStatus": "pendiente-auditar"
     },
     {
       "id": "tapa",
@@ -224,7 +228,8 @@
         1,
         1.14,
         0
-      ]
+      ],
+      "oemStatus": "pendiente-auditar"
     },
     {
       "id": "valvetronic",
@@ -274,7 +279,8 @@
         1.16,
         1.2,
         -0.18
-      ]
+      ],
+      "oemStatus": "verificado"
     },
     {
       "id": "termostato",
@@ -323,7 +329,8 @@
         1.66,
         0.74,
         -0.3
-      ]
+      ],
+      "oemStatus": "verificado"
     },
     {
       "id": "radiador",
@@ -343,7 +350,8 @@
         2,
         0.86,
         0
-      ]
+      ],
+      "oemStatus": "pendiente-auditar"
     },
     {
       "id": "bomba-vacio",
@@ -362,14 +370,15 @@
         0.4,
         1.06,
         0.34
-      ]
+      ],
+      "oemStatus": "pendiente-auditar"
     },
     {
       "id": "amortiguador",
       "n": 10,
-      "nombre": "Amortiguador delantero izquierdo",
+      "nombre": "Amortiguador delantero izquierdo (referencia por VIN/fecha/suspensión)",
       "sistema": "Suspensión",
-      "oem": "31316786005",
+      "oem": "PENDIENTE_VIN_O_FUENTE",
       "ubicacion": "Torreta delantera izquierda, dentro del paso de rueda",
       "obd": [],
       "sintomas": [
@@ -382,14 +391,17 @@
         1.38,
         0.66,
         0.9
-      ]
+      ],
+      "oemStatus": "pendiente-vin-o-fuente",
+      "fitmentNote": "Sin OEM comprable: la referencia depende de fecha de producción y código de suspensión (estándar/deportiva/M); muelle por tabla VIN, sin valor fijo. Confirmar por VIN antes de pedir.",
+      "sources": []
     },
     {
       "id": "disco",
       "n": 11,
-      "nombre": "Disco de freno delantero",
+      "nombre": "Disco de freno delantero ventilado 284x22",
       "sistema": "Frenos",
-      "oem": "34116854997",
+      "oem": "34116854996",
       "ubicacion": "Buje delantero, dentro de la pinza de freno",
       "obd": [],
       "sintomas": [
@@ -402,6 +414,19 @@
         1.38,
         0.33,
         0.97
+      ],
+      "oemStatus": "verificado",
+      "fitmentNote": "284x22 para 118i Pre-LCI UF31/UF32 según fuente; antes de pedir, medir disco y confirmar porta-frenos si el coche pudo sufrir conversión previa.",
+      "sources": [
+        {
+          "label": "RealOEM UF32 E87 118i, diagrama 02_0010 pos.01: disco ventilado 284X22 34116854996 (fuente registrada en el proyecto, v2-verificacion 2026-12-14)",
+          "url": "https://www.realoem.com/bmw/enUS/showparts?id=UF32-EUR-07-2004-E87-BMW-118i&diagId=02_0010",
+          "checkedAt": "2026-12-14",
+          "supports": [
+            "reference",
+            "vehicle-fitment"
+          ]
+        }
       ]
     }
   ],
@@ -457,5 +482,9 @@
       "nombre": "Discos perforados + pastillas deportivas",
       "pieza": "disco"
     }
-  ]
+  ],
+  "dtc": [],
+  "itvReforms": [],
+  "diyGuides": [],
+  "etkReferences": []
 }

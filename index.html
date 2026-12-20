@@ -185,8 +185,19 @@
     </div>
     <div id="stage">
       <div id="errBox" role="alert"></div>
-      <div class="stage-status" id="stageStatus">Cargando carrocería visual LCI (bmw-e87.glb)…</div>
+      <div class="stage-status" id="stageStatus" role="status" aria-live="polite">Visor 3D en pausa: se cargará al acercarte a esta sección o al pulsar «Activar visor 3D». El catálogo, OBD e ITV funcionan sin él.</div>
+      <div id="viewerGate" style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:20px">
+        <p class="small" style="max-width:46ch;margin:0">El visor 3D y su modelo (2,47 MB) no se descargan hasta que te acercas a esta sección o lo activas. Sin él, el catálogo, el buscador OBD y la ITV siguen operativos.</p>
+        <button class="btn btn-accent" id="viewerActivate" type="button">Activar visor 3D</button>
+        <p class="small" id="viewerGateNote" role="status" aria-live="polite" style="margin:0"></p>
+      </div>
       <div class="stage-hint">PC: WASD mueve el foco · Q/E sube y baja · En móvil: un dedo gira, dos hacen zoom. Suelta un .glb encima para sustituir el modelo base.</div>
+    </div>
+    <div id="viewerLoadBar" hidden style="display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap">
+      <progress id="viewerProgress" max="100" aria-label="Progreso de carga del visor 3D" style="flex:1;min-width:160px"></progress>
+      <span class="small" id="viewerProgressText" role="status" aria-live="polite"></span>
+      <button class="btn-ghost" id="viewerCancel" type="button">Cancelar carga</button>
+      <button class="btn-ghost" id="viewerRetry" type="button" hidden>Reintentar carga del modelo</button>
     </div>
     <div class="glbrow">
       <label for="glbFile" style="margin:0">Sustituir el modelo (.glb)</label>

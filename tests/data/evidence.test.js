@@ -16,6 +16,6 @@ describe("publicación de referencias en compra", () => {
 
   it("solo permite ofrecer referencias con fuente de aplicación actual", () => {
     expect(catalog.parts.filter(canOfferPurchaseSearch).map((part) => part.id))
-      .toEqual(["vanos", "brida", "filtro", "valvetronic", "termostato"]);
+      .toEqual(["vanos", "brida", "filtro", "valvetronic", "termostato", "disco"]);
   });
 });

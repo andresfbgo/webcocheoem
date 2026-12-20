@@ -1,19 +1,19 @@
 import { describe, expect, it } from "vitest";
-import Ajv from "ajv";
+import Ajv2020 from "ajv/dist/2020.js";
 import { readFileSync } from "node:fs";
 import catalog from "../data/e87-n46b20b.json";
 import schema from "../schemas/e87-n46b20b.schema.json";
 import { findCatalogInvariantViolations } from "../scripts/catalog-invariants.mjs";
 
-const ajv = new Ajv({ allErrors: true, strict: true });
+const ajv = new Ajv2020({ allErrors: true, strict: true });
 const validateCatalog = ajv.compile(schema);
 
 describe("catálogo E87 N46B20B", () => {
-  it("cumple el esquema y conserva el tamaño de la semilla validada", () => {
+  it("cumple el esquema v3 sin conteos congelados de piezas ni mejoras", () => {
     expect(validateCatalog(catalog), ajv.errorsText(validateCatalog.errors)).toBe(true);
-    expect(catalog.schemaVersion).toBe(2);
-    expect(catalog.parts).toHaveLength(11);
-    expect(catalog.upgrades).toHaveLength(6);
+    expect(catalog.schemaVersion).toBe(3);
+    expect(catalog.parts.length).toBeGreaterThanOrEqual(11);
+    expect(catalog.upgrades.length).toBeGreaterThanOrEqual(6);
   });
 
   it("no conserva valores heredados sin fuente para montaje, precio, taller, rendimiento o ITV", () => {
@@ -32,8 +32,15 @@ describe("catálogo E87 N46B20B", () => {
     expect(catalog.parts.find((part) => part.id === "vanos")?.oem).toBe("11367560462");
     expect(catalog.parts.find((part) => part.id === "brida")?.oem).toBe("11537583666");
     const oemReferences = catalog.parts.map((part) => part.oem).join(" ");
-    expect(oemReferences).not.toContain("11367585425");
-    expect(oemReferences).not.toContain("11537519710");
+    for (const forbidden of ["11367585425", "11537519710", "31316786005", "34116854997", "13627525014", "13627809334", "34116771868"]) {
+      expect(oemReferences).not.toContain(forbidden);
+    }
+    const disco = catalog.parts.find((part) => part.id === "disco");
+    expect(disco?.oem).toBe("34116854996");
+    expect(disco?.sources?.some((source) => source.supports.includes("reference") && source.supports.includes("vehicle-fitment"))).toBe(true);
+    const amortiguador = catalog.parts.find((part) => part.id === "amortiguador");
+    expect(amortiguador?.oem).toBe("PENDIENTE_VIN_O_FUENTE");
+    expect(amortiguador?.oemStatus).toBe("pendiente-vin-o-fuente");
   });
 
   it("exige importe y moneda en euros de España para toda fuente de precio", () => {

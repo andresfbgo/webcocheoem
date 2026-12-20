@@ -1,6 +1,8 @@
 {
-  "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "WebCocheOEM BMW E87 118i N46B20B catalog",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/andresfbgo/webcocheoem/schemas/e87-n46b20b.schema.json",
+  "$comment": "BORRADOR P0 v3 (WCO-404/406/421): contrato DTC/ITV/DIY/ETK propuesto, aprobación de Andres pendiente. No importar volumen ni dictámenes sin fuente.",
+  "title": "WebCocheOEM BMW E87 118i N46B20B catalog v3 (borrador P0)",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -13,84 +15,224 @@
   ],
   "properties": {
     "schemaVersion": {
-      "const": 2
+      "const": 3
     },
     "compatibilityRules": {
       "type": "array",
       "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": ["id", "vehicleId", "type", "items", "explanation", "recommendation", "sources"],
-        "properties": {
-          "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
-          "vehicleId": { "const": "bmw-e87-118i-pre-lci" },
-          "type": { "type": "string", "enum": ["incompatible", "replaces", "requires", "alternative"] },
+        "$ref": "#/$defs/compatibilityRule"
+      }
+    },
+    "vehicle": {
+      "$ref": "#/$defs/vehicle"
+    },
+    "model3d": {
+      "$ref": "#/$defs/model3d"
+    },
+    "parts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/part"
+      }
+    },
+    "upgrades": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/upgrade"
+      }
+    },
+    "dtc": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/dtc"
+      }
+    },
+    "itvReforms": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/itvReform"
+      }
+    },
+    "diyGuides": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/diyGuide"
+      }
+    },
+    "etkReferences": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/etkReference"
+      }
+    }
+  },
+  "$defs": {
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "date": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "support": {
+      "type": "string",
+      "enum": [
+        "reference",
+        "vehicle-fitment",
+        "price",
+        "repair",
+        "legal",
+        "performance",
+        "compatibility",
+        "dtc",
+        "itv",
+        "diy",
+        "etk",
+        "torque"
+      ]
+    },
+    "price": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "amount",
+        "currency",
+        "market",
+        "productType",
+        "vatIncluded"
+      ],
+      "properties": {
+        "amount": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "currency": {
+          "const": "EUR"
+        },
+        "market": {
+          "const": "ES"
+        },
+        "productType": {
+          "type": "string",
+          "enum": [
+            "genuine-bmw",
+            "oe-equivalent",
+            "aftermarket"
+          ]
+        },
+        "vatIncluded": {
+          "type": "boolean"
+        },
+        "basis": {
+          "type": "string",
+          "enum": [
+            "exact-product",
+            "comparable-product"
+          ]
+        }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "label",
+        "url",
+        "checkedAt",
+        "supports"
+      ],
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https://[^\\s]+$"
+        },
+        "checkedAt": {
+          "$ref": "#/$defs/date"
+        },
+        "supports": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
           "items": {
-            "type": "array",
-            "minItems": 2,
-            "items": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": ["kind", "id"],
-              "properties": {
-                "kind": { "type": "string", "enum": ["pieza", "upgrade"] },
-                "id": { "type": "string", "minLength": 1 }
-              }
-            }
-          },
-          "explanation": { "type": "string", "minLength": 1 },
-          "recommendation": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": ["action", "target", "text"],
-            "properties": {
-              "action": { "type": "string", "enum": ["review", "remove", "replace", "choose-one"] },
-              "target": {
-                "type": "object",
-                "additionalProperties": false,
-                "required": ["kind", "id"],
-                "properties": {
-                  "kind": { "type": "string", "enum": ["pieza", "upgrade"] },
-                  "id": { "type": "string", "minLength": 1 }
-                }
-              },
-              "replacement": {
-                "type": "object",
-                "additionalProperties": false,
-                "required": ["kind", "id"],
-                "properties": {
-                  "kind": { "type": "string", "enum": ["pieza", "upgrade"] },
-                  "id": { "type": "string", "minLength": 1 }
-                }
-              },
-              "text": { "type": "string", "minLength": 1 }
-            },
-            "allOf": [
-              {
-                "if": { "properties": { "action": { "const": "replace" } }, "required": ["action"] },
-                "then": { "required": ["replacement"], "properties": { "replacement": {} } }
-              },
-              {
-                "if": { "required": ["replacement"] },
-                "then": { "properties": { "action": { "const": "replace" } } }
-              }
-            ]
-          },
-          "sources": {
-            "type": "array",
-            "minItems": 1,
-            "items": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": ["label", "url", "checkedAt", "supports"],
-              "properties": {
-                "label": { "type": "string", "minLength": 1 },
-                "url": { "type": "string", "pattern": "^https?://[^\\s]+$" },
-                "checkedAt": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
-                "supports": { "type": "array", "minItems": 1, "contains": { "const": "compatibility" }, "items": { "type": "string", "enum": ["compatibility"] } }
-              }
-            }
+            "$ref": "#/$defs/support"
           }
+        },
+        "price": {
+          "$ref": "#/$defs/price"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "supports": {
+                "contains": {
+                  "const": "price"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "supports"
+            ],
+            "type": "object"
+          },
+          "then": {
+            "required": [
+              "price"
+            ],
+            "properties": {
+              "price": {}
+            },
+            "type": "object"
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "price"
+            ],
+            "type": "object"
+          },
+          "then": {
+            "properties": {
+              "supports": {
+                "contains": {
+                  "const": "price"
+                },
+                "type": "array"
+              }
+            },
+            "type": "object"
+          }
+        }
+      ]
+    },
+    "itemRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "id"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "pieza",
+            "upgrade"
+          ]
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
         }
       }
     },
@@ -180,185 +322,784 @@
         }
       }
     },
-    "parts": {
-      "type": "array",
-      "minItems": 11,
-      "maxItems": 11,
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "id",
-          "n",
-          "nombre",
-          "sistema",
-          "oem",
-          "ubicacion",
-          "obd",
-          "sintomas",
-          "pin"
-        ],
-        "properties": {
-          "id": {
-            "type": "string",
-            "minLength": 1
-          },
-          "n": {
-            "type": "integer"
-          },
-          "nombre": {
-            "type": "string",
-            "minLength": 1
-          },
-          "sistema": {
-            "type": "string",
-            "minLength": 1
-          },
-          "oem": {
-            "type": "string",
-            "minLength": 1
-          },
-          "ubicacion": {
-            "type": "string"
-          },
-          "obd": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "sintomas": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "pin": {
-            "type": "array",
-            "minItems": 3,
-            "maxItems": 3,
-            "items": {
-              "type": "number"
-            }
-          },
-          "sources": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": ["label", "url", "checkedAt", "supports"],
-              "properties": {
-                "label": { "type": "string", "minLength": 1 },
-                "url": { "type": "string", "pattern": "^https?://[^\\s]+$" },
-                "checkedAt": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
-                "supports": {
-                  "type": "array",
-                  "items": {
-                    "type": "string",
-                    "enum": ["reference", "vehicle-fitment", "price", "repair", "legal", "performance"]
-                  }
-                },
-                "price": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "required": ["amount", "currency", "market", "productType", "vatIncluded"],
-                  "properties": {
-                    "amount": { "type": "number", "minimum": 0 },
-                    "currency": { "const": "EUR" },
-                    "market": { "const": "ES" },
-                    "productType": { "type": "string", "enum": ["genuine-bmw", "oe-equivalent", "aftermarket"] },
-                    "vatIncluded": { "type": "boolean" },
-                    "basis": { "type": "string", "enum": ["exact-product", "comparable-product"] }
-                  }
-                }
-              },
-              "allOf": [
-                {
-                  "if": { "properties": { "supports": { "type": "array", "contains": { "const": "price" } } }, "required": ["supports"] },
-                  "then": { "required": ["price"], "properties": { "price": {} } }
-                },
-                {
-                  "if": { "required": ["price"] },
-                  "then": { "properties": { "supports": { "type": "array", "contains": { "const": "price" } } } }
-                }
+    "compatibilityRule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "vehicleId",
+        "type",
+        "items",
+        "explanation",
+        "recommendation",
+        "sources"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        },
+        "vehicleId": {
+          "const": "bmw-e87-118i-pre-lci"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "incompatible",
+            "replaces",
+            "requires",
+            "alternative"
+          ]
+        },
+        "items": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "$ref": "#/$defs/itemRef"
+          }
+        },
+        "explanation": {
+          "type": "string",
+          "minLength": 1
+        },
+        "recommendation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "action",
+            "target",
+            "text"
+          ],
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "review",
+                "remove",
+                "replace",
+                "choose-one"
               ]
+            },
+            "target": {
+              "$ref": "#/$defs/itemRef"
+            },
+            "replacement": {
+              "$ref": "#/$defs/itemRef"
+            },
+            "text": {
+              "type": "string",
+              "minLength": 1
             }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "action": {
+                    "const": "replace"
+                  }
+                },
+                "required": [
+                  "action"
+                ],
+                "type": "object"
+              },
+              "then": {
+                "required": [
+                  "replacement"
+                ],
+                "properties": {
+                  "replacement": {}
+                },
+                "type": "object"
+              }
+            },
+            {
+              "if": {
+                "required": [
+                  "replacement"
+                ],
+                "type": "object"
+              },
+              "then": {
+                "properties": {
+                  "action": {
+                    "const": "replace"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          ]
+        },
+        "sources": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/source"
+          },
+          "contains": {
+            "type": "object",
+            "properties": {
+              "supports": {
+                "contains": {
+                  "const": "compatibility"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "supports"
+            ]
           }
         }
       }
     },
-    "upgrades": {
-      "type": "array",
-      "minItems": 6,
-      "maxItems": 6,
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "id",
-          "nombre",
-          "pieza"
-        ],
-        "properties": {
-          "id": {
+    "part": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "n",
+        "nombre",
+        "sistema",
+        "oem",
+        "ubicacion",
+        "obd",
+        "sintomas",
+        "pin"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        },
+        "n": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "nombre": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sistema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "oem": {
+          "type": "string",
+          "anyOf": [
+            {
+              "pattern": "^[0-9]{11}( · alt\\. [0-9]{11})?$",
+              "type": "string"
+            },
+            {
+              "const": "PENDIENTE_VIN_O_FUENTE"
+            }
+          ]
+        },
+        "oemStatus": {
+          "type": "string",
+          "enum": [
+            "verificado",
+            "pendiente-auditar",
+            "pendiente-vin-o-fuente"
+          ]
+        },
+        "fitmentNote": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ubicacion": {
+          "type": "string",
+          "minLength": 1
+        },
+        "obd": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[PCBU][0-9]{4}$"
+          }
+        },
+        "sintomas": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
             "type": "string",
             "minLength": 1
+          }
+        },
+        "pin": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "number"
+          }
+        },
+        "sources": {
+          "type": "array",
+          "minItems": 0,
+          "items": {
+            "$ref": "#/$defs/source"
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "oemStatus": {
+                "const": "pendiente-vin-o-fuente"
+              }
+            },
+            "required": [
+              "oemStatus"
+            ],
+            "type": "object"
           },
-          "nombre": {
+          "then": {
+            "properties": {
+              "oem": {
+                "const": "PENDIENTE_VIN_O_FUENTE"
+              }
+            },
+            "type": "object"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "oem": {
+                "const": "PENDIENTE_VIN_O_FUENTE"
+              }
+            },
+            "required": [
+              "oem"
+            ],
+            "type": "object"
+          },
+          "then": {
+            "required": [
+              "oemStatus"
+            ],
+            "properties": {
+              "oemStatus": {
+                "const": "pendiente-vin-o-fuente"
+              }
+            },
+            "type": "object"
+          }
+        }
+      ]
+    },
+    "upgrade": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "nombre",
+        "pieza"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        },
+        "nombre": {
+          "type": "string",
+          "minLength": 1
+        },
+        "pieza": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]*$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "piezaTxt": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sources": {
+          "type": "array",
+          "minItems": 0,
+          "items": {
+            "$ref": "#/$defs/source"
+          }
+        }
+      }
+    },
+    "dtc": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "code",
+        "vehicleId",
+        "titulo",
+        "estado",
+        "triage",
+        "relatedPartIds",
+        "sources"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        },
+        "code": {
+          "type": "string",
+          "pattern": "^[PCBU][0-9]{4}$"
+        },
+        "vehicleId": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        },
+        "titulo": {
+          "type": "string",
+          "minLength": 1
+        },
+        "estado": {
+          "type": "string",
+          "enum": [
+            "borrador",
+            "pendiente-fuente",
+            "verificado"
+          ]
+        },
+        "triage": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "severidad",
+            "circulacion"
+          ],
+          "properties": {
+            "severidad": {
+              "type": "string",
+              "enum": [
+                "desconocida",
+                "baja",
+                "media",
+                "alta",
+                "critica"
+              ]
+            },
+            "circulacion": {
+              "type": "string",
+              "enum": [
+                "sin-dato",
+                "circular-con-precaucion",
+                "no-circular",
+                "grua"
+              ]
+            },
+            "ordenComprobacion": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "relatedPartIds": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
             "type": "string",
-            "minLength": 1
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          }
+        },
+        "sources": {
+          "type": "array",
+          "minItems": 0,
+          "items": {
+            "$ref": "#/$defs/source"
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "estado": {
+                "const": "verificado"
+              }
+            },
+            "required": [
+              "estado"
+            ],
+            "type": "object"
           },
-          "pieza": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "piezaTxt": {
-            "type": "string"
-          },
-          "sources": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": ["label", "url", "checkedAt", "supports"],
-              "properties": {
-                "label": { "type": "string", "minLength": 1 },
-                "url": { "type": "string", "pattern": "^https?://[^\\s]+$" },
-                "checkedAt": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
-                "supports": {
-                  "type": "array",
-                  "items": {
-                    "type": "string",
-                    "enum": ["reference", "vehicle-fitment", "price", "repair", "legal", "performance"]
-                  }
+          "then": {
+            "properties": {
+              "sources": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "$ref": "#/$defs/source"
                 },
-                "price": {
+                "contains": {
                   "type": "object",
-                  "additionalProperties": false,
-                  "required": ["amount", "currency", "market", "productType", "vatIncluded"],
                   "properties": {
-                    "amount": { "type": "number", "minimum": 0 },
-                    "currency": { "const": "EUR" },
-                    "market": { "const": "ES" },
-                    "productType": { "type": "string", "enum": ["genuine-bmw", "oe-equivalent", "aftermarket"] },
-                    "vatIncluded": { "type": "boolean" },
-                    "basis": { "type": "string", "enum": ["exact-product", "comparable-product"] }
-                  }
+                    "supports": {
+                      "contains": {
+                        "const": "dtc"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "supports"
+                  ]
+                }
+              }
+            },
+            "type": "object"
+          }
+        }
+      ]
+    },
+    "itvEstado": {
+      "type": "string",
+      "enum": [
+        "sin-reforma",
+        "reforma-documentable",
+        "reforma-con-proyecto",
+        "no-apto-via-publica",
+        "en-revision-sin-fuente"
+      ]
+    },
+    "itvReform": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "nombre",
+        "vehicleId",
+        "estado",
+        "sources"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        },
+        "nombre": {
+          "type": "string",
+          "minLength": 1
+        },
+        "vehicleId": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        },
+        "upgradeId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]*$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "estado": {
+          "$ref": "#/$defs/itvEstado"
+        },
+        "manual": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "reformasVersion",
+            "procedimientoVersion",
+            "checkedAt"
+          ],
+          "properties": {
+            "reformasVersion": {
+              "type": "string",
+              "minLength": 1
+            },
+            "procedimientoVersion": {
+              "type": "string",
+              "minLength": 1
+            },
+            "checkedAt": {
+              "$ref": "#/$defs/date"
+            }
+          }
+        },
+        "sources": {
+          "type": "array",
+          "minItems": 0,
+          "items": {
+            "$ref": "#/$defs/source"
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "estado": {
+                "not": {
+                  "const": "en-revision-sin-fuente"
+                }
+              }
+            },
+            "required": [
+              "estado"
+            ],
+            "type": "object"
+          },
+          "then": {
+            "required": [
+              "manual"
+            ],
+            "properties": {
+              "sources": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "$ref": "#/$defs/source"
+                },
+                "contains": {
+                  "type": "object",
+                  "properties": {
+                    "supports": {
+                      "contains": {
+                        "const": "itv"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "supports"
+                  ]
                 }
               },
-              "allOf": [
-                {
-                  "if": { "properties": { "supports": { "type": "array", "contains": { "const": "price" } } }, "required": ["supports"] },
-                  "then": { "required": ["price"], "properties": { "price": {} } }
-                },
-                {
-                  "if": { "required": ["price"] },
-                  "then": { "properties": { "supports": { "type": "array", "contains": { "const": "price" } } } }
+              "manual": {}
+            },
+            "type": "object"
+          }
+        }
+      ]
+    },
+    "diyGuide": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "titulo",
+        "vehicleId",
+        "partIds",
+        "safetyLevel",
+        "torqueSpecs",
+        "sources"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        },
+        "titulo": {
+          "type": "string",
+          "minLength": 1
+        },
+        "vehicleId": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        },
+        "partIds": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          }
+        },
+        "safetyLevel": {
+          "type": "string",
+          "enum": [
+            "bajo",
+            "medio",
+            "alto",
+            "profesional"
+          ]
+        },
+        "torqueSpecs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "label",
+              "valueNm",
+              "sources"
+            ],
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "valueNm": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "sources": {
+                "type": "array",
+                "minItems": 0,
+                "items": {
+                  "$ref": "#/$defs/source"
                 }
-              ]
+              }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "valueNm": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "valueNm"
+                  ],
+                  "type": "object"
+                },
+                "then": {
+                  "properties": {
+                    "sources": {
+                      "type": "array",
+                      "minItems": 1,
+                      "items": {
+                        "$ref": "#/$defs/source"
+                      },
+                      "contains": {
+                        "type": "object",
+                        "properties": {
+                          "supports": {
+                            "contains": {
+                              "const": "torque"
+                            },
+                            "type": "array"
+                          }
+                        },
+                        "required": [
+                          "supports"
+                        ]
+                      }
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            ]
+          }
+        },
+        "sources": {
+          "type": "array",
+          "minItems": 0,
+          "items": {
+            "$ref": "#/$defs/source"
+          }
+        }
+      }
+    },
+    "etkReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "reference",
+        "vehicleId",
+        "diagramId",
+        "variantStatus",
+        "quantityPerCar",
+        "sources"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        },
+        "reference": {
+          "type": "string",
+          "pattern": "^[0-9]{11}$"
+        },
+        "vehicleId": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        },
+        "diagramId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "partId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]*$"
+            },
+            {
+              "type": "null"
             }
+          ]
+        },
+        "variantStatus": {
+          "type": "string",
+          "enum": [
+            "variante-sin-confirmar",
+            "confirmada-vin",
+            "no-aplica"
+          ]
+        },
+        "quantityPerCar": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sources": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/source"
+          },
+          "contains": {
+            "type": "object",
+            "properties": {
+              "supports": {
+                "contains": {
+                  "const": "etk"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "supports"
+            ]
           }
         }
       }
