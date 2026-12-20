@@ -1,0 +1,767 @@
+{
+  "verified": false,
+  "source": "propuesta automática WCO-412 (solo se87_hood interactivo, resto decorativo-propuesto); pendiente aprobación de Andres antes de fusionar decorativos",
+  "counts": {
+    "total": 126,
+    "interactive": 1,
+    "decorativeProposed": 125
+  },
+  "nodes": [
+    {
+      "name": "Scene",
+      "hasMesh": false,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_taillight_R",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_headlight_halogen_L",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_shifterbase_A",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_dash",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_decals_gauges",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_shifter_knob_M",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_shifter_boot_M",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_clutchpedal",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_brakepedal",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_gaspedal",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_bumper_R_am_010",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_bumper_R_am",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_bumper_Fm_a",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_headlightglass_R",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_headlight_R",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_headlight_L",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_headlightglass_L",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_idrive",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_bn3",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_bn",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_STO",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se90_park4",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se90_park2",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_fff",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_needle_tacho",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_needle_speedo",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_seat_FR",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_radiobb",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_door_FR",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_door_RR",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_door_RL",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_door_FL",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_multfct",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_lettering118i",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_bumper_R_a",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_bumper_F_a",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_taillight_L",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_tailgateglass",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_steer",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_headlight_halogen_R",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_headlightglass_halogen_R",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_headlightglass_halogen_L",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_engine_i4",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_petgauges",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_seat_FL",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_trimsatinRR",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_trimsatinFR",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_trimsatinRL",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_trimsatinFL",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_trimsatin",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_kurblaR",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_tepis",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87__rkov",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_kurbla",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_manac",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_doorglass_RL",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_doorglass_FR",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_bumper_F_a_001",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_hood",
+      "hasMesh": true,
+      "proposedClass": "interactive",
+      "verified": false
+    },
+    {
+      "name": "se87_plastic3",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_plastic1",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_fog",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_upperarm_R",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87underbody_cladding",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_tubs",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_tierod_R",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_tierod_F",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_swaybar_R",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_swaybar_F",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_subframe_R",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_subframe_F",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87strutbrace_F_extra",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_strutbrace_F",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_strut_F",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_steeringbox",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_spring_R",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_shock_R",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_radsupport",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_radiator",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_lowerarm_R",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_lowerarm_F_b",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_lowerarm_F_a",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_hub_R",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_hub_F",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_heatshield",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_halfshaft_R",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_fueltank",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_exhausttip_L_a",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_exhaust_L_b",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_exhaust_R",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_engbaycrap",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_driveshaft",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_diff",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_bumperbar_F",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_body",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_windshield",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "wheel_FL",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_seats_R",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "interior_049",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "interior_048",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "interior_047",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "interior_042",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "interior_041",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "interior_040",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "interior_039",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "interior_036",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "interior_035",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "interior_034",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "interior_010",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "interior_007",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "interior_006",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "interior_005",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "interior_004",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "interior_003",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "interior_001",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "interior_000",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "inm",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_doorglass_RR",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_doorglass_FL",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_fender_L",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_fender_R",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "se87_tailgate",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "wheel_FR",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "wheel_RL",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    },
+    {
+      "name": "wheel_RR",
+      "hasMesh": true,
+      "proposedClass": "decorative-proposed",
+      "verified": false
+    }
+  ]
+}

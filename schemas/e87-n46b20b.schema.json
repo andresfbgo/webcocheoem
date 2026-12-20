@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/andresfbgo/webcocheoem/schemas/e87-n46b20b.schema.json",
-  "$comment": "BORRADOR P0 v3 (WCO-404/406/421): contrato DTC/ITV/DIY/ETK propuesto, aprobación de Andres pendiente. No importar volumen ni dictámenes sin fuente.",
+  "$comment": "v3 + P1/P2 WCO-405/407/408/420/430: oem[] con rol/alcance/verified, manifiesto GLB, scope/caducidad de fuentes, DTC únicos. verified:false = sin fuente/VIN, no afirmar.",
   "title": "WebCocheOEM BMW E87 118i N46B20B catalog v3 (borrador P0)",
   "type": "object",
   "additionalProperties": false,
@@ -102,7 +102,8 @@
         "currency",
         "market",
         "productType",
-        "vatIncluded"
+        "vatIncluded",
+        "basis"
       ],
       "properties": {
         "amount": {
@@ -132,6 +133,15 @@
             "exact-product",
             "comparable-product"
           ]
+        },
+        "shippingIncluded": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "expiresAt": {
+          "$ref": "#/$defs/date"
         }
       }
     },
@@ -166,6 +176,26 @@
         },
         "price": {
           "$ref": "#/$defs/price"
+        },
+        "scope": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "vehicleId",
+            "variant"
+          ],
+          "properties": {
+            "vehicleId": {
+              "$ref": "#/$defs/slug"
+            },
+            "variant": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "expiresAt": {
+          "$ref": "#/$defs/date"
         }
       },
       "allOf": [
@@ -319,6 +349,9 @@
         },
         "compression": {
           "const": "Draco + WebP"
+        },
+        "manifest": {
+          "$ref": "#/$defs/modelManifest"
         }
       }
     },
@@ -487,16 +520,11 @@
           "minLength": 1
         },
         "oem": {
-          "type": "string",
-          "anyOf": [
-            {
-              "pattern": "^[0-9]{11}( · alt\\. [0-9]{11})?$",
-              "type": "string"
-            },
-            {
-              "const": "PENDIENTE_VIN_O_FUENTE"
-            }
-          ]
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "$ref": "#/$defs/oemReference"
+          }
         },
         "oemStatus": {
           "type": "string",
@@ -528,16 +556,11 @@
           "uniqueItems": true,
           "items": {
             "type": "string",
-            "minLength": 1
+            "pattern": "\\S"
           }
         },
         "pin": {
-          "type": "array",
-          "minItems": 3,
-          "maxItems": 3,
-          "items": {
-            "type": "number"
-          }
+          "$ref": "#/$defs/pin"
         },
         "sources": {
           "type": "array",
@@ -545,6 +568,9 @@
           "items": {
             "$ref": "#/$defs/source"
           }
+        },
+        "representation": {
+          "$ref": "#/$defs/representation"
         }
       },
       "allOf": [
@@ -557,40 +583,35 @@
             },
             "required": [
               "oemStatus"
-            ],
-            "type": "object"
+            ]
           },
           "then": {
             "properties": {
               "oem": {
-                "const": "PENDIENTE_VIN_O_FUENTE"
+                "type": "array",
+                "maxItems": 0
               }
-            },
-            "type": "object"
+            }
           }
         },
         {
           "if": {
             "properties": {
-              "oem": {
-                "const": "PENDIENTE_VIN_O_FUENTE"
+              "oemStatus": {
+                "const": "verificado"
               }
             },
-            "required": [
-              "oem"
-            ],
-            "type": "object"
-          },
-          "then": {
             "required": [
               "oemStatus"
-            ],
+            ]
+          },
+          "then": {
             "properties": {
-              "oemStatus": {
-                "const": "pendiente-vin-o-fuente"
+              "oem": {
+                "type": "array",
+                "minItems": 1
               }
-            },
-            "type": "object"
+            }
           }
         }
       ]
@@ -723,6 +744,39 @@
           "minItems": 0,
           "items": {
             "$ref": "#/$defs/source"
+          }
+        },
+        "verified": {
+          "type": "boolean"
+        },
+        "relatedParts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "partId",
+              "role",
+              "verified"
+            ],
+            "properties": {
+              "partId": {
+                "$ref": "#/$defs/slug"
+              },
+              "role": {
+                "enum": [
+                  "causa",
+                  "consecuencia",
+                  "sin-determinar"
+                ]
+              },
+              "verified": {
+                "type": "boolean"
+              },
+              "source": {
+                "type": "string"
+              }
+            }
           }
         }
       },
@@ -1100,6 +1154,278 @@
             "required": [
               "supports"
             ]
+          }
+        }
+      }
+    },
+    "oemReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reference",
+        "role",
+        "scope",
+        "verified"
+      ],
+      "properties": {
+        "reference": {
+          "type": "string",
+          "pattern": "^[0-9]{11}$"
+        },
+        "role": {
+          "enum": [
+            "principal",
+            "alternativa"
+          ]
+        },
+        "scope": {
+          "type": "string",
+          "minLength": 1
+        },
+        "verified": {
+          "type": "boolean"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "pin": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "prefixItems": [
+        {
+          "type": "number",
+          "minimum": -2.3,
+          "maximum": 2.3
+        },
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1.6
+        },
+        {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1
+        }
+      ],
+      "items": false
+    },
+    "representation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "level",
+        "anchorNode",
+        "pinConfidence",
+        "approximate",
+        "verified",
+        "realModelPin"
+      ],
+      "properties": {
+        "level": {
+          "enum": [
+            "pin-aproximado",
+            "nodo-ancla",
+            "malla"
+          ]
+        },
+        "anchorNode": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "pinConfidence": {
+          "enum": [
+            "baja",
+            "media",
+            "alta"
+          ]
+        },
+        "approximate": {
+          "type": "boolean"
+        },
+        "verified": {
+          "type": "boolean"
+        },
+        "realModelPin": {
+          "$ref": "#/$defs/pin"
+        },
+        "source": {
+          "type": "string"
+        }
+      }
+    },
+    "texture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "index",
+        "material",
+        "mimeType",
+        "bytes",
+        "width",
+        "height",
+        "format",
+        "vramBytesEstimate"
+      ],
+      "properties": {
+        "index": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "material": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "mimeType": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "width": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "height": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "format": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "vramBytesEstimate": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      }
+    },
+    "modelManifest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "glbSha256",
+        "bytes",
+        "nodeCount",
+        "meshCount",
+        "primitiveCount",
+        "triangleCount",
+        "materialCount",
+        "textureCount",
+        "interactiveNodes",
+        "shadowCasterNodes",
+        "shadowPrimitiveCount",
+        "license",
+        "textures",
+        "vramBytesEstimate",
+        "extensionsUsed"
+      ],
+      "properties": {
+        "glbSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "nodeCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "meshCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "primitiveCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "triangleCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "materialCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "textureCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "shadowPrimitiveCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "vramBytesEstimate": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "interactiveNodes": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "shadowCasterNodes": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "license": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "verified"
+          ],
+          "properties": {
+            "status": {
+              "type": "string"
+            },
+            "verified": {
+              "type": "boolean"
+            },
+            "source": {
+              "type": "string"
+            }
+          }
+        },
+        "textures": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/texture"
+          }
+        },
+        "extensionsUsed": {
+          "type": "array",
+          "items": {
+            "type": "string"
           }
         }
       }

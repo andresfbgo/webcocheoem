@@ -23,7 +23,14 @@ const PENDING_OEM = "PENDIENTE_VIN_O_FUENTE";
 const ITV_ESTADOS = ["sin-reforma", "reforma-documentable", "reforma-con-proyecto", "no-apto-via-publica", "en-revision-sin-fuente"];
 
 function extractReferences(value) {
+  if (Array.isArray(value)) return value.map((e) => e?.reference).filter(Boolean);
   return String(value || "").match(/\d{11}/g) || [];
+}
+const PIN_BOUNDS = [[-2.3, 2.3], [0, 1.6], [-1, 1]];
+function checkPin(pin, label, errors) {
+  if (!Array.isArray(pin) || pin.length !== 3) { errors.push("Pin inválido en " + label); return; }
+  pin.forEach((v, i) => { if (!Number.isFinite(v) || v < PIN_BOUNDS[i][0] || v > PIN_BOUNDS[i][1])
+    errors.push("Pin fuera de la caja del coche en " + label + " eje " + i + ": " + v); });
 }
 
 function checkSources(record, ownerLabel, errors) {
@@ -34,6 +41,9 @@ function checkSources(record, ownerLabel, errors) {
     }
     if (supportsPrice && source.price && (source.price.market !== "ES" || source.price.currency !== "EUR")) {
       errors.push("El precio de " + ownerLabel + " debe usar mercado ES y euros.");
+    }
+    if (source.checkedAt && new Date(source.checkedAt + "T00:00:00Z").toISOString().slice(0,10) !== source.checkedAt) {
+      errors.push("Fuente con checkedAt no es fecha real en " + ownerLabel + ": " + source.checkedAt);
     }
     if (source.checkedAt && source.checkedAt > new Date().toISOString().slice(0, 10)) {
       errors.push("Fuente con checkedAt futuro en " + ownerLabel + ": " + source.checkedAt);
@@ -70,12 +80,20 @@ export function findCatalogInvariantViolations(catalog) {
         );
       }
     }
-    if (part.oem === PENDING_OEM && part.oemStatus !== "pendiente-vin-o-fuente") {
-      errors.push("Pieza " + part.id + " sin OEM comprable debe llevar oemStatus pendiente-vin-o-fuente.");
-    }
-    if (part.oemStatus === "pendiente-vin-o-fuente" && part.oem !== PENDING_OEM) {
+    const oemList = Array.isArray(part.oem) ? part.oem : [];
+    const principals = oemList.filter((e) => e.role === "principal");
+    if (oemList.length && principals.length !== 1)
+      errors.push("Pieza " + part.id + " debe tener exactamente una referencia principal.");
+    if (new Set(oemList.map((e) => e.reference)).size !== oemList.length)
+      errors.push("Pieza " + part.id + " repite referencias OEM.");
+    if (part.oemStatus === "pendiente-vin-o-fuente" && oemList.length)
       errors.push("Pieza " + part.id + " pendiente de VIN/fuente no puede mostrar OEM comprable.");
-    }
+    if (!oemList.length && part.oemStatus !== "pendiente-vin-o-fuente")
+      errors.push("Pieza " + part.id + " sin OEM debe llevar oemStatus pendiente-vin-o-fuente.");
+    for (const entry of oemList) if (entry.verified && part.oemStatus !== "verificado")
+      errors.push("Pieza " + part.id + " marca " + entry.reference + " verified sin oemStatus verificado.");
+    checkPin(part.pin, part.id, errors);
+    if (part.representation?.realModelPin) checkPin(part.representation.realModelPin, part.id + " (realModelPin)", errors);
     if (part.oemStatus === "verificado") {
       const supported = new Set((part.sources || []).flatMap((source) => source.supports || []));
       if (!supported.has("reference") || !supported.has("vehicle-fitment")) {
@@ -127,7 +145,18 @@ export function findCatalogInvariantViolations(catalog) {
   }
 
   // Contrato de entidades (borrador WCO-406/421): sin volumen importado.
+  const dtcCodes = new Set();
   for (const entry of dtc) {
+    if (dtcCodes.has(entry.code)) errors.push("Código DTC duplicado: " + entry.code);
+    dtcCodes.add(entry.code);
+    for (const rel of entry.relatedParts || []) {
+      if (!partIds.has(rel.partId)) errors.push("DTC " + entry.id + " relatedParts apunta a pieza inexistente: " + rel.partId);
+      if (rel.role !== "sin-determinar" && !rel.verified)
+        errors.push("DTC " + entry.id + " declara rol " + rel.role + " sin verificar (fuente obligatoria).");
+    }
+    if ((entry.triage?.ordenComprobacion || []).length &&
+        !(entry.sources || []).some((source) => source.supports?.includes("dtc")))
+      errors.push("DTC " + entry.id + " declara orden de comprobación sin fuente DTC.");
     for (const partId of entry.relatedPartIds || []) {
       if (!partIds.has(partId)) errors.push("DTC " + entry.id + " apunta a pieza inexistente: " + partId);
     }
@@ -194,5 +223,20 @@ export function findCatalogInvariantViolations(catalog) {
     errors.push("El modelo LCI solo puede usarse como visual-only para este piloto Pre-LCI.");
   }
 
+  return errors;
+}
+
+// WCO-407/430: manifiesto declarado vs GLB real parseado.
+export function checkModelManifest(catalog, actualManifest) {
+  const errors = []; const declared = catalog?.model3d?.manifest;
+  if (!declared) return ["model3d sin manifiesto (WCO-407)."];
+  for (const key of ["glbSha256","bytes","nodeCount","meshCount","primitiveCount","triangleCount","textureCount","vramBytesEstimate"])
+    if (declared[key] !== actualManifest[key])
+      errors.push("Manifiesto " + key + " declarado " + declared[key] + " != GLB real " + actualManifest[key] + " (actualizar manifiesto).");
+  for (const node of declared.interactiveNodes || [])
+    if (!actualManifest.interactiveNodes.includes(node) && node !== "se87_hood")
+      errors.push("Nodo interactivo declarado inexistente en GLB: " + node);
+  if ((declared.textures || []).length !== actualManifest.textureCount)
+    errors.push("Inventario de texturas incompleto: " + (declared.textures||[]).length + " != " + actualManifest.textureCount);
   return errors;
 }

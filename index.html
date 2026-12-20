@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
-<link rel="icon" href="/favicon.svg" />
+<link rel="icon" href="./favicon.svg" />
 <title>WebCocheOEM – Guía BMW E87 118i</title>
 
 <link rel="stylesheet" href="/src/ui/main.css" />
@@ -59,7 +59,7 @@
     <section class="panel" aria-labelledby="catH">
       <h2 id="catH">Catálogo de piezas</h2>
       <label for="q">Buscar pieza, referencia u OBD</label>
-      <input id="q" placeholder="Ej. VANOS, 11367560462, P0011, fuga…">
+      <input id="q" aria-label="Buscar en el catálogo" placeholder="Ej. VANOS, 11367560462, P0011, fuga…">
       <div class="syschips" id="sysChips" role="group" aria-label="Filtrar por sistema"></div>
       <div class="partlist" id="partList"></div>
       <p class="small" id="catCount" aria-live="polite" style="margin-top:7px"></p>
@@ -70,7 +70,7 @@
     <!-- FICHA -->
     <section class="panel detail" aria-labelledby="detH">
       <h2 id="detH">Ficha de pieza</h2>
-      <div id="detail"></div>
+      <div id="detail" aria-live="polite"></div>
     </section>
   </div>
 
@@ -80,10 +80,10 @@
       <h2 id="upH">Diagnóstico y mejoras</h2>
       <label for="obdQ">Buscador por síntoma o código OBD</label>
       <div style="display:flex;gap:7px">
-        <input id="obdQ" placeholder="Ej. P0011 · tirones en frío · pedal duro · fuga de refrigerante">
+        <input id="obdQ" aria-label="Buscar código OBD o síntoma" placeholder="Ej. P0011 · tirones en frío · pedal duro · fuga de refrigerante">
         <button class="btn" id="obdBtn" type="button">Buscar</button>
       </div>
-      <div id="obdResult" style="margin-top:8px"></div>
+      <div id="obdResult" style="margin-top:8px" aria-live="polite"></div>
       <div class="obdchips" id="obdChips" aria-label="Búsquedas frecuentes"></div>
       <h3 style="margin:16px 0 8px">Modificaciones propuestas</h3>
       <p class="small">Las modificaciones de la semilla aún necesitan referencias y fuentes españolas para precios, compatibilidad, rendimiento e ITV. Por eso se muestran como propuestas pendientes.</p>
@@ -183,7 +183,7 @@
       <button class="btn-ghost" id="xrayBtn" aria-pressed="false">Rayos X</button>
       <button class="btn-ghost" id="rotBtn" aria-pressed="false">Giro auto</button>
     </div>
-    <div id="stage">
+    <div id="stage" tabindex="0" role="application" aria-label="Visor 3D. Pulsa Tab hasta aquí y usa WASD para mover el foco; las piezas también se seleccionan desde la lista del catálogo.">
       <div id="errBox" role="alert"></div>
       <div class="stage-status" id="stageStatus" role="status" aria-live="polite">Visor 3D en pausa: se cargará al acercarte a esta sección o al pulsar «Activar visor 3D». El catálogo, OBD e ITV funcionan sin él.</div>
       <div id="viewerGate" style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:20px">
@@ -191,7 +191,7 @@
         <button class="btn btn-accent" id="viewerActivate" type="button">Activar visor 3D</button>
         <p class="small" id="viewerGateNote" role="status" aria-live="polite" style="margin:0"></p>
       </div>
-      <div class="stage-hint">PC: WASD mueve el foco · Q/E sube y baja · En móvil: un dedo gira, dos hacen zoom. Suelta un .glb encima para sustituir el modelo base.</div>
+      <div class="stage-hint">PC: con el visor enfocado, WASD mueve el foco · Q/E sube y baja · En móvil: un dedo gira, dos hacen zoom. Suelta un .glb encima para sustituir el modelo base.</div>
     </div>
     <div id="viewerLoadBar" hidden style="display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap">
       <progress id="viewerProgress" max="100" aria-label="Progreso de carga del visor 3D" style="flex:1;min-width:160px"></progress>

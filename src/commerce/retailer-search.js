@@ -1,4 +1,5 @@
 export function extractOemReferences(value) {
+  if (Array.isArray(value)) return [...new Set(value.map((e) => e?.reference).filter((r) => /^\d{11}$/.test(r || "")))];
   return [...new Set(String(value || "").match(/\b\d{7,14}\b/g) || [])];
 }
 

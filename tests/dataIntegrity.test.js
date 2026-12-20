@@ -29,17 +29,17 @@ describe("catálogo E87 N46B20B", () => {
   });
 
   it("conserva las referencias correctas del N46B20B y excluye las incompatibles", () => {
-    expect(catalog.parts.find((part) => part.id === "vanos")?.oem).toBe("11367560462");
-    expect(catalog.parts.find((part) => part.id === "brida")?.oem).toBe("11537583666");
-    const oemReferences = catalog.parts.map((part) => part.oem).join(" ");
+    expect(catalog.parts.find((part) => part.id === "vanos")?.oem[0]).toMatchObject({reference:"11367560462",role:"principal",verified:true});
+    expect(catalog.parts.find((part) => part.id === "brida")?.oem[0].reference).toBe("11537583666");
+    const oemReferences = catalog.parts.flatMap((part) => part.oem.map((e) => e.reference)).join(" ");
     for (const forbidden of ["11367585425", "11537519710", "31316786005", "34116854997", "13627525014", "13627809334", "34116771868"]) {
       expect(oemReferences).not.toContain(forbidden);
     }
     const disco = catalog.parts.find((part) => part.id === "disco");
-    expect(disco?.oem).toBe("34116854996");
+    expect(disco?.oem[0].reference).toBe("34116854996");
     expect(disco?.sources?.some((source) => source.supports.includes("reference") && source.supports.includes("vehicle-fitment"))).toBe(true);
     const amortiguador = catalog.parts.find((part) => part.id === "amortiguador");
-    expect(amortiguador?.oem).toBe("PENDIENTE_VIN_O_FUENTE");
+    expect(amortiguador?.oem).toEqual([]); // WCO-405: sin OEM comprable, verified por VIN
     expect(amortiguador?.oemStatus).toBe("pendiente-vin-o-fuente");
   });
 
@@ -139,7 +139,7 @@ describe("catálogo E87 N46B20B", () => {
 
   it("detecta las referencias BMW incompatibles en cualquier ficha OEM", () => {
     const wrongReference = structuredClone(catalog);
-    wrongReference.parts[0].oem = "11367585425";
+    wrongReference.parts[0].oem = [{reference:"11367585425",role:"principal",scope:"bmw-e87-118i-pre-lci",verified:false}];
     expect(findCatalogInvariantViolations(wrongReference).some((error) => error.includes("11367585425"))).toBe(true);
   });
 });
