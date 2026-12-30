@@ -109,6 +109,8 @@ input,select{width:100%;background:var(--panel2);border:1px solid var(--line);co
 .next-steps li strong,.next-steps li span{display:block}
 .next-steps li span{margin-top:3px;color:var(--muted);line-height:1.35}
 .build-price small{display:block;color:var(--muted);font-size:10px}
+.labor-quote-label{display:block;margin:5px 0 2px;color:var(--muted);font-size:11px;text-align:left}
+.labor-quote-input{width:100%;max-width:150px;min-height:36px;padding:5px 7px;text-align:left}
 .build-status{min-height:34px;padding:4px 6px;font-size:12px}
 .build-itv-state{display:block;margin-top:3px;white-space:nowrap}
 .build-itv-link{display:block;margin-top:4px;padding:2px 0;border:0;background:none;color:var(--accent);font-size:12px;text-align:left;text-decoration:underline;cursor:pointer}
@@ -208,4 +210,12 @@ footer{margin-top:16px;color:var(--muted);font-size:12.5px}
   .itv-form-wide{grid-column:auto}
   .itv-docs{display:grid;grid-template-columns:minmax(0,1fr)}
   .itv-assistant button{width:100%}
+  table.build,table.build tbody{display:block;width:100%}
+  table.build thead{display:none}
+  table.build tbody tr{display:grid;grid-template-columns:minmax(0,1fr) 42px;gap:3px;margin:8px 0;padding:7px;border:1px solid var(--line);background:var(--panel2)}
+  table.build td{display:block;min-width:0;border:0;padding:3px!important;text-align:left!important}
+  table.build td:first-child{grid-column:1;grid-row:1}
+  table.build td:nth-child(2){grid-column:1;grid-row:2}
+  table.build td:nth-child(3){grid-column:1;grid-row:3}
+  table.build td:last-child{grid-column:2;grid-row:1;align-self:start}
 }

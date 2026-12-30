@@ -17,14 +17,14 @@ describe("guardado local de la build", () => {
   it("guarda IDs, estado y checks de preparación para el vehículo elegido", () => {
     const storage = createStorage();
     const build = [
-      { kind: "pieza", id: "filtro", nombre: "Filtro (serie)", status: "purchased", repairReadiness: { vehicle: true, part: true, procedure: false, "tools-safety": true } },
+      { kind: "pieza", id: "filtro", nombre: "Filtro (serie)", status: "purchased", laborQuote: 86.45, repairReadiness: { vehicle: true, part: true, procedure: false, "tools-safety": true } },
       { kind: "upgrade", id: "up-conico", nombre: "Filtro cónico", status: "planned" },
     ];
 
     expect(saveBuildState(storage, "e87-118i-prelci", build)).toBe(true);
     expect(loadBuildState(storage, "e87-118i-prelci", parts, upgrades)).toEqual([
-      { kind: "pieza", id: "filtro", status: "purchased", repairReadiness: { vehicle: true, part: true, procedure: false, "tools-safety": true } },
-      { kind: "upgrade", id: "up-conico", status: "planned", repairReadiness: { vehicle: false, part: false, procedure: false, "tools-safety": false } },
+      { kind: "pieza", id: "filtro", status: "purchased", laborQuote: 86.45, repairReadiness: { vehicle: true, part: true, procedure: false, "tools-safety": true } },
+      { kind: "upgrade", id: "up-conico", status: "planned", laborQuote: null, repairReadiness: { vehicle: false, part: false, procedure: false, "tools-safety": false } },
     ]);
     expect(loadBuildState(storage, "otro-coche", parts, upgrades)).toEqual([]);
   });
@@ -39,7 +39,7 @@ describe("guardado local de la build", () => {
     });
 
     expect(loadBuildState(storage, "e87-118i-prelci", parts, upgrades)).toEqual([
-      { kind: "pieza", id: "filtro", status: "planned", repairReadiness: { vehicle: false, part: false, procedure: false, "tools-safety": false } },
+      { kind: "pieza", id: "filtro", status: "planned", laborQuote: null, repairReadiness: { vehicle: false, part: false, procedure: false, "tools-safety": false } },
     ]);
     expect(loadBuildState(null, "e87-118i-prelci", parts, upgrades)).toEqual([]);
     expect(saveBuildState(null, "e87-118i-prelci", [])).toBe(false);

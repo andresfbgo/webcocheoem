@@ -9,6 +9,7 @@ import { evaluateBuildRules } from "../configuration/evaluate-rules.js";
 import { canOfferPurchaseSearch } from "../data/evidence.js";
 import { estimatePriceRange } from "../pricing/estimate.js";
 import { BUILD_STATUSES, loadBuildState, saveBuildState } from "../configuration/build-storage.js";
+import { normalizeLaborQuote, summarizeBuildBudget } from "../configuration/build-budget.js";
 import { REPAIR_READINESS_STEPS, getRepairReadinessProgress, normalizeRepairReadiness } from "../repairs/readiness.js";
 import { getItvBuildOptions, resolveItvChangeSelection } from "../itv/build-selection.js";
 
@@ -65,7 +66,7 @@ var buildStorage=null;try{buildStorage=window.localStorage;}catch{}
 function restoreBuild(){
   return loadBuildState(buildStorage,catalog.vehicle.id,PARTS,UPGRADES).map(function(item){
     var record=item.kind==="pieza"?partById(item.id):upById(item.id);
-    return {kind:item.kind,id:item.id,nombre:item.kind==="pieza"?record.nombre+" (serie)":record.nombre,status:item.status,repairReadiness:item.repairReadiness,precio:null,manoObra:null,itv:"REVISAR"};
+    return {kind:item.kind,id:item.id,nombre:item.kind==="pieza"?record.nombre+" (serie)":record.nombre,status:item.status,repairReadiness:item.repairReadiness,laborQuote:item.laborQuote,precio:null,manoObra:null,itv:"REVISAR"};
   });
 }
 var selectedId="vanos", sysFilter="Todos", build=restoreBuild(), activePrepKey="", itvChangeSelect=null;var systems=["Todos"]; PARTS.forEach(function(p){if(systems.indexOf(p.sistema)<0)systems.push(p.sistema);});
@@ -147,24 +148,36 @@ function renderBuild(){
   if(!build.length){box.innerHTML='<p class="small">Build vacía. Añade recambios desde la ficha o upgrades desde el simulador, o carga un preset.</p>';}
   else{
     var statusLabels={planned:"Planificada",purchased:"Comprada",installed:"Montada"};
-    var h='<table class="build"><tr><th>Elemento</th><th>Estado</th><th class="n">Precio ES</th><th></th></tr>';
+    var h='<table class="build"><thead><tr><th>Elemento</th><th>Estado</th><th class="n">Precio de piezas ES · mano de obra anotada</th><th></th></tr></thead><tbody>';
     build.forEach(function(b,i){
       var options=BUILD_STATUSES.map(function(status){return '<option value="'+status+'"'+(b.status===status?' selected':'')+'>'+statusLabels[status]+'</option>';}).join('');
-      h+='<tr><td>'+escapeHtml(b.nombre)+'<button type="button" class="build-itv-link" data-itv-build="'+i+'" aria-label="Preparar consulta ITV para '+escapeHtml(b.nombre)+'">Preparar consulta ITV</button></td><td><select class="build-status" data-state="'+i+'" aria-label="Estado de '+escapeHtml(b.nombre)+'">'+options+'</select><span class="small build-itv-state">ITV por revisar</span></td><td class="n">'+buildItemPriceMarkup(b)+'</td><td class="n"><button class="btn-ghost" data-rm="'+i+'" aria-label="Quitar '+escapeHtml(b.nombre)+'">✕</button></td></tr>';
+      var laborQuote=normalizeLaborQuote(b.laborQuote);
+      h+='<tr><td>'+escapeHtml(b.nombre)+'<button type="button" class="build-itv-link" data-itv-build="'+i+'" aria-label="Preparar consulta ITV para '+escapeHtml(b.nombre)+'">Preparar consulta ITV</button></td><td><select class="build-status" data-state="'+i+'" aria-label="Estado de '+escapeHtml(b.nombre)+'">'+options+'</select><span class="small build-itv-state">ITV por revisar</span></td><td class="n"><span class="build-price-label">Pieza</span>'+buildItemPriceMarkup(b)+'<label class="labor-quote-label" for="laborQuote'+i+'">Mano de obra · presupuesto de taller (€)</label><input class="labor-quote-input" id="laborQuote'+i+'" data-labor-quote="'+i+'" type="number" min="0" step="0.01" inputmode="decimal" aria-label="Presupuesto de mano de obra para '+escapeHtml(b.nombre)+' en euros" aria-describedby="laborQuoteHelp" placeholder="Pendiente" value="'+(laborQuote===null?'':laborQuote)+'"></td><td class="n"><button class="btn-ghost" data-rm="'+i+'" aria-label="Quitar '+escapeHtml(b.nombre)+'">✕</button></td></tr>';
     });
-    h+='</table>';box.innerHTML=h;
+    h+='</tbody></table>';box.innerHTML=h;
     box.querySelectorAll('[data-rm]').forEach(function(btn){btn.addEventListener('click',function(){build.splice(parseInt(btn.getAttribute('data-rm'),10),1);renderBuild();});});
     box.querySelectorAll('[data-state]').forEach(function(select){select.addEventListener('change',function(){build[parseInt(select.getAttribute('data-state'),10)].status=select.value;renderBuild();});});
     box.querySelectorAll('[data-itv-build]').forEach(function(button){button.addEventListener('click',function(){prepareItvForBuildItem(parseInt(button.getAttribute('data-itv-build'),10));});});
+    box.querySelectorAll('[data-labor-quote]').forEach(function(input){input.addEventListener('change',function(){
+      var item=build[parseInt(input.getAttribute('data-labor-quote'),10)];
+      if(!item)return;
+      if(input.value.trim()==="")item.laborQuote=null;
+      else{
+        var amount=normalizeLaborQuote(input.valueAsNumber);
+        if(amount===null){input.setCustomValidity("Introduce un importe válido igual o mayor que cero.");input.reportValidity();return;}
+        input.setCustomValidity("");item.laborQuote=amount;
+      }
+      renderBuild();
+    });});
   }
   refreshItvBuildOptions();
   renderRepairPrep();
-  var totalEstimate=build.reduce(function(total,item){var range=buildItemPriceRange(item);if(!range)return total;return {low:total.low+range[0],high:total.high+range[1],count:total.count+1};},{low:0,high:0,count:0});
-  var missingPrices=build.length-totalEstimate.count;
-  var diyText=totalEstimate.count?euroFormat.format(totalEstimate.low)+' – '+euroFormat.format(totalEstimate.high)+' aprox. (±25%)':'Sin estimaciones españolas';
-  if(missingPrices&&totalEstimate.count)diyText='Parcial: '+diyText+' · faltan '+missingPrices;
+  var totalEstimate=summarizeBuildBudget(build,buildItemPriceRange);
+  var diyText=totalEstimate.partsWithEstimate?euroFormat.format(totalEstimate.partsLow)+' – '+euroFormat.format(totalEstimate.partsHigh)+' aprox. (±25%)':'Sin estimaciones españolas';
+  if(totalEstimate.partsMissingEstimate&&totalEstimate.partsWithEstimate)diyText='Parcial: '+diyText+' · faltan '+totalEstimate.partsMissingEstimate;
   document.getElementById('totDiy').textContent=build.length?diyText:"Pendiente";
-  document.getElementById('totTaller').textContent=build.length?"Pendiente de tarifas de taller en España":"Pendiente";
+  document.getElementById('totTaller').textContent=buildWorkshopBudgetText(totalEstimate);
+  document.getElementById('totTallerDetail').textContent=buildWorkshopBudgetDetail(totalEstimate);
   document.getElementById('buildItv').innerHTML=build.length?itvBadge("REVISAR","la web no determina si esta configuración es legal"):'<span class="small">Sin elementos todavía.</span>';
   var hl=document.getElementById('homoLine');
   hl.textContent=build.length?"Confirma cada modificación con el Manual de Reformas vigente y una estación ITV. No hay costes de homologación verificados para estos elementos.":"";
@@ -225,6 +238,26 @@ function buildItemPriceMarkup(item){
   var range=buildItemPriceRange(item);
   return range?'<span class="build-price">'+euroFormat.format(range[0])+'–'+euroFormat.format(range[1])+'<small>±25%</small></span>':'<span class="small">pendiente</span>';
 }
+function buildWorkshopBudgetText(summary){
+  if(!summary.itemCount)return "Pendiente";
+  var text;
+  if(summary.partsWithEstimate){
+    var low=summary.partsLow+summary.laborQuoteTotal;
+    var high=summary.partsHigh+summary.laborQuoteTotal;
+    text=euroFormat.format(low)+' – '+euroFormat.format(high)+' aprox.';
+  }else if(summary.laborQuoteCount){
+    text=euroFormat.format(summary.laborQuoteTotal)+' en mano de obra anotada · piezas pendientes';
+  }else{
+    text="Faltan precios españoles de piezas y mano de obra";
+  }
+  if(summary.partsMissingEstimate)text='Parcial: '+text+' · faltan '+summary.partsMissingEstimate+' precios de pieza';
+  if(summary.laborQuoteMissingCount)text+=' · falta mano de obra de '+summary.laborQuoteMissingCount;
+  return text;
+}
+function buildWorkshopBudgetDetail(summary){
+  if(!summary.itemCount)return "Anota el presupuesto de mano de obra que te dé el taller para calcular un total parcial.";
+  return 'Mano de obra: '+summary.laborQuoteCount+'/'+summary.itemCount+' importes anotados por ti; '+summary.laborQuoteMissingCount+' pendientes. La web no aporta tarifas de taller. Confirma con el taller el alcance y el IVA. Si un presupuesto cubre varias piezas, anótalo una sola vez.';
+}
 function buildItemFromReference(reference){
   if(reference.kind==="pieza"){
     var part=partById(reference.id);
@@ -250,9 +283,9 @@ document.getElementById('dlBuild').addEventListener('click',function(){
   if(!build.length){flashBtn(this,false);return;}
   var lines=["WebCocheOEM — Mi build","BMW Serie 1 (E87) 118i · N46B20B · Pre-LCI (UF31/UF32)","Fecha: "+new Date().toLocaleDateString('es-ES'),""];
   var statusLabels={planned:"planificada",purchased:"comprada",installed:"montada"};
-  build.forEach(function(b){var range=buildItemPriceRange(b);var readiness=getRepairReadinessProgress(b.repairReadiness);lines.push("- "+b.nombre+" · estado "+(statusLabels[b.status]||"planificada")+" · precio ES "+(range?euroFormat.format(range[0])+"–"+euroFormat.format(range[1])+" aprox. (±25%)":"pendiente")+" · preparación anotada: "+readiness.completed+"/"+readiness.total+" (no validada por la web) · compatibilidad/ITV pendiente");});
-  var totals=build.reduce(function(total,item){var range=buildItemPriceRange(item);return range?{low:total.low+range[0],high:total.high+range[1],count:total.count+1}:total;},{low:0,high:0,count:0});
-  lines.push("","Total parcial de recambios España: "+(totals.count?euroFormat.format(totals.low)+"–"+euroFormat.format(totals.high)+" aprox. (±25%)":"pendiente")+".","Las estimaciones no incluyen portes ni mano de obra; la compatibilidad y legalidad deben confirmarse para el VIN/configuración exactos.","La build se guarda en el navegador; no contiene VIN ni matrícula.");
+  build.forEach(function(b){var range=buildItemPriceRange(b);var readiness=getRepairReadinessProgress(b.repairReadiness);var laborQuote=normalizeLaborQuote(b.laborQuote);lines.push("- "+b.nombre+" · estado "+(statusLabels[b.status]||"planificada")+" · precio ES "+(range?euroFormat.format(range[0])+"–"+euroFormat.format(range[1])+" aprox. (±25%)":"pendiente")+" · mano de obra "+(laborQuote===null?"pendiente":euroFormat.format(laborQuote)+" (presupuesto anotado por ti)")+" · preparación anotada: "+readiness.completed+"/"+readiness.total+" (no validada por la web) · compatibilidad/ITV pendiente");});
+  var totals=summarizeBuildBudget(build,buildItemPriceRange);
+  lines.push("","Total con mano de obra anotada: "+buildWorkshopBudgetText(totals)+".","Los rangos de piezas son orientativos (±25%). La mano de obra solo incluye presupuestos que anotaste tú; no es una tarifa de WebCocheOEM. Confirma IVA y alcance con el taller. La compatibilidad y legalidad deben confirmarse para la variante exacta.","La build se guarda en el navegador; no contiene VIN ni matrícula.");
   var blob=new Blob([lines.join("\n")],{type:"text/plain;charset=utf-8"});
   var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download="build-webcocheoem-e87.txt";document.body.appendChild(a);a.click();a.remove();
   setTimeout(function(){URL.revokeObjectURL(a.href);},2000);

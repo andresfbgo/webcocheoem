@@ -1,4 +1,5 @@
 import { normalizeRepairReadiness } from "../repairs/readiness.js";
+import { normalizeLaborQuote } from "./build-budget.js";
 
 export const BUILD_STORAGE_KEY = "webcocheoem.build.e87.v1";
 export const BUILD_STATUSES = ["planned", "purchased", "installed"];
@@ -22,6 +23,7 @@ export function loadBuildState(storage, vehicleId, parts, upgrades) {
         id: item.id,
         status: BUILD_STATUSES.includes(item.status) ? item.status : "planned",
         repairReadiness: normalizeRepairReadiness(item.repairReadiness),
+        laborQuote: normalizeLaborQuote(item.laborQuote),
       }));
   } catch {
     return [];
@@ -39,6 +41,7 @@ export function saveBuildState(storage, vehicleId, items) {
         id: item.id,
         status: BUILD_STATUSES.includes(item.status) ? item.status : "planned",
         repairReadiness: normalizeRepairReadiness(item.repairReadiness),
+        laborQuote: normalizeLaborQuote(item.laborQuote),
       })),
     }));
     return true;
